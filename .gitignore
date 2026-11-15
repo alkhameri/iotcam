@@ -1,0 +1,43 @@
+# macOS and temporary editor files
+.DS_Store
+._*
+*.swp
+*.swo
+*~
+.playwright-mcp/
+
+# Credentials and private runtime data
+.env
+.env.*
+!.env.example
+!.env.*.example
+/secrets/
+/private/
+/credentials/
+/captures/
+/photos/
+session.json
+session_*.json
+*_session.json
+
+# Python and JavaScript environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+
+# Generated application and firmware artifacts
+/build/
+/dist/
+*.log
+
+# Generated Quartus artifacts; retain HDL, constraints, and project files
+**/incremental_db/
+**/output_files/
+**/.qsys_edit/
+/fpga/**/db/
+*.qws
