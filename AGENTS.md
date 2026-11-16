@@ -2,7 +2,7 @@
 
 ## Version control
 
-The owner wants this project tracked in Git with frequent commits and pushes as new work is added. Treat this as an ongoing project preference.
+The owner wants every completed project change committed and pushed as it is added, including documentation and BOM changes. Treat this as an ongoing project preference; do not wait until the end of a larger task to publish completed increments.
 
 - Read the working tree status before editing. Preserve unrelated work and commit only the changes belonging to the current task.
 - Make a commit after each coherent, completed increment: a researched design decision, BOM update, feature, hardware revision, or fix. Do not leave completed work uncommitted at the end of a task.
