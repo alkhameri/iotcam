@@ -1,0 +1,103 @@
+# Fast wake, capture, upload, and sleep
+
+Decision updated November 15, 2026. This supersedes the original recommendation to start with a Raspberry Pi. The three Linux BOMs remain costed alternatives, not the current shopping recommendation. No firmware, timing, image-quality, or current measurements have been completed.
+
+## Current direction
+
+First validate the owned **nRF7002 DK with a buffered 5 MP SPI camera**. This tests the owner's preferred platform without committing to Linux boot time or a second application processor. Keep arbitrary local filters, an accurate processed-image preview, and at least 4 MP capture as requirements; the experiment has not yet demonstrated all of them.
+
+If this path misses acceptable filter/preview latency, evaluate a camera-capable MCU with PSRAM before returning to a Pi. The existing Nucleo and DE10-Lite do not automatically solve the low-power portable design.
+
+```mermaid
+flowchart LR
+    CAM[5 MP camera module with buffer and JPEG] -->|SPI with level translation| MCU[nRF5340 controller and BLE]
+    MCU --> SD[SD originals and persistent queue]
+    MCU --> LCD[SPI IPS preview]
+    MCU <-->|DK radio connection| WIFI[nRF7002 Wi-Fi]
+    WIFI -->|HTTPS image upload| SERVER[Durable upload service]
+    SERVER --> IG[Experimental personal Instagram adapter]
+    BTN[Shutter wake button] --> MCU
+```
+
+The server can run on a home computer or hosted machine. It need not be carried inside the camera. Camera-side filtering remains local; moving those filters to the server would change the offline preview requirement and is not an assumed shortcut.
+
+## What the Nordic can and cannot establish yet
+
+The DK contains **two chips**: nRF5340 runs the application and BLE; nRF7002 is the Wi-Fi companion. The nRF5340 application core has 512 KB RAM and runs at up to 128 MHz. Its documented peripherals do not include a native MIPI CSI/DVP camera input, an image signal processor, or a JPEG codec. External flash is storage, not additional general-purpose working RAM. [DK hardware](https://docs.nordicsemi.com/r/bundle/ug_nrf7002_dk/page/ug/nrf7002_dk/intro.html), [nRF5340 specification](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/keyfeatures_html5.html).
+
+**A 4 MP RGB888 frame requires about 12 MB, but that does not make 4 MP photography impossible on the Nordic.** A camera module can buffer and compress the frame, and the MCU can save or transmit the JPEG in small chunks. Tile/scanline processing can also avoid a full-frame allocation. The constraint is processing throughput, interfaces, and the combined memory budget, rather than resolution alone.
+
+The [Arducam Mega 5 MP documentation](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/) describes an Arduchip FPGA controller, frame buffer, JPEG output, autofocus, 2592 × 1944 stills, and an 8 MHz SPI interface. At that SPI rate the theoretical payload ceiling is 1 MB/s: a hypothetical 1 MB JPEG needs at least one second of transfer; a 5 MP RGB565 frame needs about ten seconds before processing overhead. File size varies with image content and quality. These are transfer lower bounds, not measured shutter times.
+
+| Feature | Nordic experiment |
+| --- | --- |
+| Capture, SD save, Wi-Fi transfer of a 5 MP JPEG | Plausible with bounded buffers and the smart camera module; driver, SD, and HTTPS integration still required. |
+| Saturation and contrast | Camera SDK exposes controls; verify supported levels and results on the exact purchased revision. |
+| Hue and Rio/Paris/New York inspired presets | Implement and benchmark the required transforms; the inspected SDK does not establish an arbitrary hue/LUT pipeline. |
+| Downscaling and pixel effects | Decode/process in tiles or strips, then encode the posting file; memory savings do not remove CPU cost. |
+| Preview | Start with low-resolution composition, then decode the actual completed posting JPEG for review. Do not present a differently filtered preview as the final image. |
+
+The [vendor SDK](https://github.com/ArduCAM/Arducam_Mega/blob/main/src/Arducam/ArducamCamera.h) exposes saturation, contrast, image formats, and low-power controls. Those controls alone do not implement the requested preset library. Arbitrary edits to a compressed photo usually require decode, pixel processing, and re-encode; the camera's original JPEG cannot represent changed pixels.
+
+A 480 × 320 RGB565 screen buffer alone uses 307,200 bytes. Budget the display in strips alongside JPEG work buffers, filesystem buffers, Wi-Fi/TLS, stacks, and the application. Lower-resolution interactive preview plus slower full-resolution still export is an option, subject to measured usability. Sensor-side effects may be baked into the captured file; preserving an unmodified original from the same exposure requires a different capture/processing path, not simply taking a second photograph.
+
+## Wake and power behavior
+
+Separate **wake-to-first-image**, **shutter-to-saved-photo**, and **shutter-to-confirmed-post**. Wi-Fi association, DHCP, TLS, autofocus/exposure, and Instagram response time can dominate different parts of the experience. No subsecond capture or posting promise is supported yet.
+
+Proposed cycle:
+
+1. Shutter button wakes the MCU. Restore settings, enable camera/display, and begin network connection in parallel where memory permits.
+2. Capture without waiting for the internet. Save the image and recoverable queue entry, then finish the selected local transform and preview.
+3. Send the exact posting file to the service with a capture ID and checksum. The service acknowledges only after durable storage.
+4. On durable receipt, mark it **delivered to uploader**, shut down camera/backlight/radio, finish storage writes, and sleep. The server continues attempting Instagram publication.
+5. If offline, retain **queued** status and sleep after a bounded attempt. Retry on a later wake; scheduled retries need an appropriate timer/wake design.
+
+**Delivered is not posted.** If sleeping must occur only after Instagram confirms publication, the camera must remain awake waiting for that confirmation or obtain it on a later wake. Authentication challenges can prevent completion indefinitely; the design must preserve the photo and report that state. Personal-account automation remains experimental as described in the [publishing plan](design.md#personal-account-publishing).
+
+Nordic System ON idle can retain execution state for a quick resume. System OFF powers down core functionality and wakes through a reset, so firmware must initialize again; this is still a much smaller startup problem than booting Linux. Use GPIO wake for the shutter. The nRF7002 and other peripherals need their own power management. Chip sleep figures do not describe the DK with debugger, LEDs, regulators, camera, and screen attached. [Nordic power modes](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/chapters/pmu/doc/pmu.html).
+
+The Pi can be kept running for faster access or powered down to save energy, then booted again. An optimized Linux image may improve boot time, but requires measurement. A Compute Module does not remove this tradeoff. Model-specific Pi shutdown controls also leave some board power paths active; do not apply Pi 4/5 EEPROM settings to a Zero 2 W. [Raspberry Pi boot/power documentation](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#POWER_OFF_ON_HALT).
+
+Use the owned bank and charger for bench work once their ratings are known. A bank that turns off at low load can defeat MCU sleep: after it removes power, the shutter cannot wake the unpowered MCU. Its model, output rating, capacity, and low-load behavior remain unknown. Do not add a wasteful keep-alive load as the default final solution.
+
+The eventual battery circuit should provide a suitable protected cell, charging/power-path control, efficient regulators, and switched camera/display/SD rails. Prevent GPIO back-powering of disabled devices. Measure idle current and energy per capture/upload, including failed-network attempts. A hypothetical 10 µA at 3.7 V is 37 µW; even a 10-second, 1 W active cycle uses 10 J. This illustrates why both standby and active duration matter; neither value is a device measurement or battery-life estimate.
+
+## Can it become our own PCB?
+
+Yes, but distinguish a custom carrier using modules from a board integrating the individual chips.
+
+| Prototype part | Practical custom-board path | Remaining dependency |
+| --- | --- | --- |
+| nRF7002 DK | nRF5340 + nRF7002 reference circuits, or suitable radio modules, with SWD and power measurement points | RF layout, antennas, decoupling, clocks, fine-pitch assembly, and radio coexistence need deliberate design. |
+| Raspberry Pi | Compute Module on a custom carrier | The module retains processor/RAM and optional eMMC/radios. It is not equivalent to placing a readily documented bare Nordic MCU on the board. |
+| Smart SPI camera | Connector for the complete camera/lens/controller module | Bare-sensor integration additionally needs the camera receiver, buffer, ISP/JPEG path. Do not assume the Arduchip hardware/bitstream can be reproduced from the host SDK. |
+| SPI IPS display | Documented panel/controller and FPC connector, with controlled backlight supply | Confirm pinout, controller initialization, available supply rails, and signal voltages. HDMI driver boards are unnecessary for the MCU path. |
+| SD breakout | SD socket, supply, decoupling and interface protection/translation as needed | Confirm the owned card's form factor and filesystem support without erasing it. |
+| Power bank | Battery connector, charging/power-path ICs, regulators, load switches | The owned bank is useful test equipment; its electronics are not the final low-standby power design. |
+
+Raspberry Pi explicitly provides [Compute Module IO-board designs as carrier references](https://www.raspberrypi.com/documentation/computers/compute-module.html). That is the supported practical Pi route; a bare Broadcom-plus-DDR board is a substantially different sourcing and high-speed design project. Keeping a camera module or a radio module on a custom board is normal and can be the best first revision. A completely module-free board has not been established by this BOM.
+
+The stock Nordic DK GPIO is 1.8 V. Confirm camera, display, and SD logic levels, provide suitable directional translation for push-pull SPI, and allocate pins/buses around onboard Wi-Fi and flash. Supplying a peripheral with 3.3 V does not make its signals safe for the DK. [Nordic GPIO voltage explanation](https://devzone.nordicsemi.com/f/nordic-q-a/100241/nr7002dk-i2c-logic-level/428917).
+
+## Other owned hardware and fallback
+
+The owner reported “stm nucleo c032c6 nd.” The likely match is [NUCLEO-C031C6](https://www.st.com/en/evaluation-tools/nucleo-c031c6.html), but the exact marking remains unconfirmed. If so, its [STM32C031C6](https://www.st.com/en/microcontrollers-microprocessors/stm32c031c6.html) is a 48 MHz Cortex-M0+ with 32 KB flash and 12 KB SRAM. It is useful for simple control experiments, not an upgrade over nRF5340 for this imaging workload. An STM32H7 would be a different, unowned board.
+
+The DE10-Lite offers substantial parallel-processing potential and external SDRAM, but building camera input, encoding, storage, power control, and portable display support is a separate project. It is not selected for this fast-wake prototype; see the [FPGA assessment](design.md#using-the-existing-de10-lite-fpga).
+
+If local processing fails the Nordic benchmarks, a concrete next candidate is **ESP32-S3 with PSRAM and a supported 5 MP OV5640 camera**. The [S3-WROOM-2 family](https://documentation.espressif.com/esp32-s3-wroom-2_datasheet_en.html) offers Wi-Fi/BLE, camera/display interfaces and variants with up to 16 MB PSRAM. [Espressif's camera driver](https://github.com/espressif/esp32-camera) supports OV5640, but warns that RGB/YUV traffic and Wi-Fi can strain PSRAM throughput. This is a candidate for testing, not a verified full-feature replacement. Nordic could remain a controller/radio if desired, but combining them would require an explicit transport and power design; it is not necessary merely to obtain Wi-Fi/BLE.
+
+## Next purchase and acceptance measurements
+
+The [Arducam New Mega 5 MP autofocus B040101](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html), indexed at **$34.99**, is the next camera candidate. This is an experiment cost outside the Linux totals, not a complete camera BOM. Before ordering, verify revision-specific documentation, SPI voltage requirements, and availability. Select the directional level translator and wiring alongside it; existing SOP breakout boards do not establish electrical compatibility. Then select a documented SPI IPS display and SD socket breakout after pin allocation. Reuse owned storage and power where compatible.
+
+Record these results before selecting the final processor or laying out a PCB:
+
+- Cold startup and wake: first usable preview, autofocus/exposure stabilization, saved JPEG time.
+- Full 5 MP capture and exact processed-preview correctness; compare sample photos with the actual Kodak model, not its megapixel count alone.
+- Filter/export time, peak RAM, SD throughput, and UI responsiveness with Wi-Fi/TLS enabled.
+- Complete-device sleep current, peak current, and energy per successful and failed upload.
+- Durable queue recovery after interrupted power; distinguish backend receipt, publication confirmation, and login-required states.
+
+Set numerical acceptance limits with actual usability measurements. Do not shrink capture below 4 MP or silently move required local filters online to make a benchmark pass.

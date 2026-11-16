@@ -1,15 +1,17 @@
 # Portable digital camera project
 
-Build a camera with Wi-Fi, BLE, local photo filters, a useful preview screen, and an upload queue. **Start with the approximately $150 build: Raspberry Pi Zero 2 W, Camera Module 3, a 3.5 inch 800 × 480 IPS screen, and the nRF7002 DK you already own.** The Pi handles imaging; the Nordic board provides an embedded controller to develop buttons, BLE provisioning, and Wi-Fi features.
+Build a camera with Wi-Fi, BLE, local photo filters, a useful preview screen, and an upload queue. **The current priority is quick wake, capture, automatic upload, and low-power sleep on a future custom PCB. First validate the owned nRF7002 DK with a buffered 5 MP SPI camera.** Arbitrary local filters and processed preview still need performance measurements before selecting the final processor.
 
-Research date: November 14, 2026. Prices are USD purchasing budgets for one prototype, before shipping and tax. These are component selections and a proposed architecture; camera firmware and upload software have not been implemented or tested on hardware.
+Original BOM research: November 14, 2026. Architecture and owned inventory updated November 15. Prices are USD purchasing budgets for one prototype, before shipping and tax. These are component selections and a proposed architecture; camera firmware and upload software have not been implemented or tested on hardware. Read the [current low-power decision](docs/low-power-architecture.md) before buying parts.
 
-## Three price points
+## Three Linux reference price points
+
+These preserve the earlier Pi options for comparison. They are not validated fast-wake/sleep designs, and the MCU experiment has a different camera/display interface. Do not buy Pi-specific accessories for the Nordic experiment.
 
 | Build | Parts budget | Camera | Preview screen | Main tradeoff |
 | --- | ---: | --- | --- | --- |
 | A Budget | **$99** | 8 MP IMX219, fixed focus | 3.5 inch IPS, 480 × 320, SPI | Lowest cost; slower preview and more display setup |
-| B Recommended portable prototype | **$150** | 12 MP IMX708 Camera Module 3, autofocus | 3.5 inch IPS, 800 × 480, HDMI | Better everyday photography and preview; modest processing speed |
+| B Autofocus Linux prototype | **$150** | 12 MP IMX708 Camera Module 3, autofocus | 3.5 inch IPS, 800 × 480, HDMI | Better everyday photography and preview; modest processing speed |
 | C Optics and processing prototype | **$323** | 12.3 MP IMX477 HQ Camera M12 plus 8 mm lens | 4 inch IPS, 720 × 720, HDMI | More processing headroom and interchangeable lenses; manual focus and larger body |
 
 Updated November 15: your 64 GB SD card, power bank, and wall charger are already owned. A/B reserve $0 for those items, subject to compatibility checks. C retains its separate UPS, cells, and matching 8.4 V charger pending verification of your bank. All builds reuse your Nordic DK at $0. Allow roughly $15–35 shipping for A/B and $25–45 for C, plus applicable tax. See the [itemized parts list](docs/parts-list.md) and [spreadsheet CSV](bom.csv) for quantities, purchase links, price evidence, and exact variants.
@@ -22,15 +24,17 @@ You specified that the Instagram account must remain personal. **None of these b
 
 An experimental uploader using [instagrapi](https://github.com/subzeroid/instagrapi) is technically plausible for your own account. Its maintainers describe private API automation as fragile. Login challenges, restrictions, and API changes can interrupt posting. The camera should save every photo locally and keep a recoverable queue. A phone handoff with manual publishing remains the fallback; it does not meet fully automatic posting.
 
-## Why use two processors
+## Why start with the Nordic now
 
-Your nRF7002 DK combines the nRF7002 Wi-Fi companion with an nRF5340 host that supports BLE. Its application core has 512 KB RAM. A single 4 MP RGB image needs approximately **12 MB** before working buffers. Streaming processing is possible in principle, but full photo editing and a responsive preview would make this a much harder Nordic-only project. [Nordic DK hardware](https://docs.nordicsemi.com/r/bundle/ug_nrf7002_dk/page/ug/nrf7002_dk/intro.html), [nRF5340 specification](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/chapters/soc_overview/doc/soc_overview.html).
+Your nRF7002 DK combines the nRF7002 Wi-Fi companion with an nRF5340 host that supports BLE. Its application core has 512 KB RAM. A single 4 MP RGB888 image needs approximately **12 MB**, but a full-frame allocation is not required to capture or upload a JPEG: a smart camera can buffer/compress it, and Nordic can stream small chunks. Local decode/filter/re-encode, preview, and Wi-Fi/TLS must then fit the CPU and RAM budgets. [Nordic DK hardware](https://docs.nordicsemi.com/r/bundle/ug_nrf7002_dk/page/ug/nrf7002_dk/intro.html), [nRF5340 specification](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/keyfeatures_html5.html).
 
-Use the DK as a real controller connected to the Pi through its USB virtual serial port. Initially the Pi supplies the photo upload connection. A later Nordic Wi-Fi transport can stream processed JPEGs to a small upload server. This requires custom firmware; the DK is not a ready-made USB Wi-Fi adapter.
+The [Arducam Mega 5 MP autofocus camera](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html), listed at $34.99, is the next experiment candidate, outside the Linux totals. Its controller and frame buffer make SPI capture practical. It does not by itself establish arbitrary hue/preset processing or a smooth preview. A Nordic driver, suitable 1.8 ↔ 3.3 V signal translation, storage, and display integration are still needed.
 
-The exact STM32 Nucleo model is unknown. An appropriate STM32H7 system with external RAM could be a different camera architecture, but an unspecified Nucleo is insufficient evidence to select its camera, display, or memory interfaces.
+The personal-account uploader can run on a home/server machine, with the camera sending HTTPS images and sleeping after durable receipt. Receipt and successful Instagram publication are separate statuses. There is no need to carry a Pi solely to run the uploader.
 
-You also own a **DE10-Lite FPGA board**. Its external SDRAM makes an FPGA camera pipeline a credible alternative to the Pi for learning hardware image processing. It requires different camera/display integration and more development work. See the [FPGA comparison](docs/design.md#using-the-existing-de10-lite-fpga) before choosing that route; the three priced builds above remain the Linux-based options.
+Your Nucleo marking likely refers to **NUCLEO-C031C6**, pending confirmation; that 12 KB RAM MCU is not an imaging upgrade. The owned **DE10-Lite FPGA** remains useful for learning a hardware image pipeline, with substantially more integration work. See the [other-board assessment](docs/low-power-architecture.md#other-owned-hardware-and-fallback) and [FPGA comparison](docs/design.md#using-the-existing-de10-lite-fpga).
+
+For the PCB, Nordic chips/modules can replace the DK. A Pi normally becomes a Compute Module on a custom carrier, retaining the module's processor and memory. The smart camera may also remain a module: its controller is not automatically reproducible from the host software. The [PCB migration table](docs/low-power-architecture.md#can-it-become-our-own-pcb) tracks these distinctions.
 
 ## Feature plan
 
@@ -40,5 +44,6 @@ You also own a **DE10-Lite FPGA board**. Its external SDRAM makes an FPGA camera
 - Offer clean resizing and deliberately pixelated downscale effects.
 - Show the actual processed photo, crop, and upload status on the screen.
 - Queue each capture automatically for the chosen posting route; continue taking pictures while offline.
+- Wake from the shutter, bound connection attempts, and switch off inactive peripherals before sleeping.
 
-The [design notes](docs/design.md) cover the image pipeline, Nordic integration, power, upload behavior, and a future custom PCB. Megapixels alone do not establish that a prototype outperforms an unspecified Kodak camera; validate focus, low-light noise, and color with comparison shots. Build B is the best starting point for that quality target.
+The [low-power decision](docs/low-power-architecture.md) defines the current hardware experiment and measurements. The [earlier design notes](docs/design.md) retain the Linux/FPGA alternatives and shared filter/upload behavior. Megapixels alone do not establish that a prototype outperforms an unspecified Kodak camera; validate focus, low-light noise, and color with comparison shots.

@@ -1,8 +1,10 @@
-# Camera design and implementation plan
+# Linux camera reference design and shared feature plan
+
+**Architecture update, November 15, 2026:** quick wake, low-power sleep, and custom PCB integration now take priority. Start with the [Nordic camera experiment](low-power-architecture.md). This document retains the original Linux implementation as an alternative, plus shared filter/publishing requirements and the FPGA assessment. It does not establish that a Pi meets the new power or startup goals.
 
 ## Processor roles
 
-The recommended build uses Linux for the camera, image processing, preview, storage, and the experimental Instagram uploader. The nRF7002 DK runs an nRF Connect SDK application for shutter/menu events, BLE setup, and status. This gives the Nordic board a useful role while keeping multi-megapixel processing practical.
+In the Linux alternative, the Pi handles camera, image processing, preview, storage, and the experimental Instagram uploader. The nRF7002 DK runs an nRF Connect SDK application for shutter/menu events, BLE setup, and status. The current MCU experiment instead places capture/control on Nordic and the personal-account uploader on a separate service.
 
 ```mermaid
 flowchart LR
@@ -77,11 +79,11 @@ Use a software shutdown button and a visible safe-to-power-off state. A future e
 
 ## Using the existing DE10-Lite FPGA
 
-**The DE10-Lite is a capable platform for developing image-processing hardware. The Pi remains the simpler route to the first portable camera.** Owning the FPGA removes its purchase cost, but camera interfacing, storage, encoding, and display integration still determine the cost and effort of an FPGA build.
+**The DE10-Lite is a capable platform for developing image-processing hardware. It is not selected for the current low-power camera experiment.** Owning the FPGA removes its purchase cost, but camera interfacing, storage, encoding, and display integration still determine the cost and effort of an FPGA build.
 
 Terasic specifies a MAX 10 FPGA with 50,000 logic elements, 144 hardware multipliers, approximately 200 KB of internal block memory, and **64 MB external SDRAM**. The board exposes 3.3 V GPIO and analog VGA output. It is not the DE10-Nano with a hard ARM processor; it does not supply a ready-to-run Linux camera stack. [DE10-Lite specifications](https://www.terasic.com.tw/cgi-bin/page/archive.pl?Language=English&No=1021&PartNo=2), [Terasic board comparison](https://www.terasic.com.tw/cgi-bin/page/archive.pl?Keyword=DE10&Language=English&Method=Search).
 
-The external memory changes the earlier Nordic-only limitation: two 5 MP RGB888 buffers take approximately 30 MB, which fits. Two 12 MP RGB888 buffers take approximately 72 MB, which does not. A streaming pipeline with line buffers avoids keeping every intermediate full frame. SDRAM control, arbitration, and bandwidth must be designed; available capacity alone does not establish a frame rate.
+The external memory provides more working space than the Nordic: two 5 MP RGB888 buffers take approximately 30 MB, which fits. Two 12 MP RGB888 buffers take approximately 72 MB, which does not. Full-frame buffers are not mandatory on either architecture; a streaming pipeline with line buffers avoids keeping every intermediate full frame. SDRAM control, arbitration, and bandwidth must be designed; available capacity alone does not establish a frame rate.
 
 | Goal | Assessment |
 | --- | --- |
@@ -89,7 +91,7 @@ The external memory changes the earlier Nordic-only limitation: two 5 MP RGB888 
 | Downscaling and pixel effects | Good streaming candidates; antialiased downscaling needs filtering as well as pixel selection. |
 | Deterministic live preview | An FPGA can process pixels as they arrive; actual throughput depends on camera input, memory, timing closure, and display output. |
 | Best photo quality with little development | Pi has the advantage of an established image pipeline. FPGA arithmetic alone does not improve focus, exposure, white balance, or sensor noise. |
-| Fastest first portable build | Pi plus Nordic remains the recommendation. |
+| Quick wake and low standby power | Validate the Nordic camera path first; neither the FPGA board nor Pi has been measured against these goals. |
 | Learning RTL and designing a custom image pipeline | DE10-Lite plus Nordic is the more relevant experiment. |
 
 A possible architecture is `camera → FPGA image pipeline and SDRAM → display`, with the finished photo sent to the Nordic over a level-shifted link for Wi-Fi transfer. Personal-account publishing would still run in an experimental service on a laptop/server or Linux companion. The FPGA does not change Instagram account restrictions.
@@ -106,8 +108,8 @@ Start FPGA development with test patterns or stored image tiles and compare its 
 
 ## Nordic only experiment and future PCB
 
-The [Arducam Mega 5 MP autofocus SPI camera](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html) is a useful **optional $34.99 Nordic learning purchase**, excluded from the three totals. Its [vendor documentation](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/) describes onboard buffering, JPEG output, and an 8 MHz SPI interface. It could demonstrate capture and streamed upload without a full-frame buffer on the MCU. Voltage translation and a driver port still need checking. It does not solve arbitrary local full-resolution filters and a smooth processed preview by itself, so it is not the main camera recommendation.
+The [Arducam Mega 5 MP autofocus SPI camera](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html) is now the **first experiment candidate at $34.99**, excluded from the three Linux totals. Its [vendor documentation](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/) describes onboard buffering, JPEG output, and an 8 MHz SPI interface. It can enable capture and streamed upload without a full-frame buffer on the MCU. Voltage translation and a driver port still need checking. Arbitrary local full-resolution filters and processed preview remain benchmark requirements, not established capabilities of the complete proposed build.
 
-For a custom PCB, keep the image-processing and radio/control roles separate. A [Compute Module 4](https://www.raspberrypi.com/products/compute-module-4/) carrier with camera/display connectors, charging, buttons, and a Nordic module is a practical transition. Design around documented modules first. Raw Broadcom processor/DDR routing and Nordic RF circuitry are substantially more involved than an SOP breakout; the nRF5340 itself uses fine-pitch AQFN/WLCSP packages. [Nordic package information](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/chapters/ordering_info/doc/ordering_info.html).
+For the Linux alternative, a [Compute Module 4](https://www.raspberrypi.com/products/compute-module-4/) carrier with camera/display connectors, charging, buttons, and a Nordic module is a practical transition. The current MCU direction instead starts from Nordic reference circuitry or modules, a smart camera connection, and switched peripheral power. Neither route establishes a completely module-free design. Raw Broadcom processor/DDR routing and Nordic RF circuitry are substantially more involved than an SOP breakout; the nRF5340 itself uses fine-pitch AQFN/WLCSP packages. See the [current PCB migration plan](low-power-architecture.md#can-it-become-our-own-pcb) and [Nordic package information](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/chapters/ordering_info/doc/ordering_info.html).
 
 Before final PCB selection, measure photo quality against the actual Kodak model, preview responsiveness, filter latency, upload recovery, maximum current, and battery runtime on the prototype.

@@ -16,7 +16,7 @@ The owner wants this project tracked in Git with frequent commits and pushes as 
 
 ## Project records
 
-- Keep `README.md`, `docs/design.md`, `docs/parts-list.md`, and `bom.csv` consistent as requirements and hardware choices change.
+- Keep `README.md`, `docs/low-power-architecture.md`, `docs/design.md`, `docs/parts-list.md`, and `bom.csv` consistent as requirements and hardware choices change.
 - Distinguish proposed designs, vendor specifications, estimates, and measurements from tested implementation.
 - Keep credentials, API tokens, Instagram sessions, Wi-Fi passwords, private photos, and generated build files out of Git. Commit documented configuration examples with placeholder values when useful.
 
@@ -24,4 +24,7 @@ The owner wants this project tracked in Git with frequent commits and pushes as 
 
 - Already owned: nRF7002 DK, an STM32 Nucleo (owner reports C032C6; exact marking to confirm), DE10-Lite FPGA, 64 GB SD card, power bank, wall charger, and prototyping tools.
 - The Instagram account must remain personal. Do not silently assume professional-account APIs satisfy the requirement.
-- The DE10-Lite is an available development option; its addition has not selected a replacement for the three documented build configurations.
+- Quick shutter wake, capture/upload/sleep, low standby power, and eventual custom PCB integration are priorities. The current direction is a Nordic plus buffered 5 MP SPI camera experiment, subject to local-filter and preview benchmarks. The three Pi BOMs are reference alternatives.
+- A full RGB frame exceeding MCU RAM does not establish that JPEG capture or streaming processing is impossible. Keep capture, filtering, preview, and upload feasibility distinct.
+- The Nucleo report likely means NUCLEO-C031C6, but do not record that as confirmed. The owned bank's electrical ratings/low-load behavior and SD card form factor remain unverified.
+- The DE10-Lite remains an available development option, not the selected portable architecture. Distinguish modules retained on a custom PCB from circuits fully integrated at chip level.

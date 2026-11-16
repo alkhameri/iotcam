@@ -1,4 +1,6 @@
-# Camera parts list
+# Linux reference camera parts list
+
+**November 15 architecture update:** the owner now prioritizes quick wake, low-power sleep, and a future custom PCB. These three Pi builds remain reference alternatives. Start with the [Nordic validation plan and next purchase](low-power-architecture.md#next-purchase-and-acceptance-measurements); its SPI camera/display path is different from these CSI/HDMI configurations. The Linux totals are not the cost of the current Nordic experiment or a final custom PCB.
 
 Prices checked November 14, 2026, in USD; owned inventory updated November 15. **Budget** means the amount reserved in the total, rounded to whole dollars. A **listing** is a displayed vendor price, sometimes from an indexed page; it is not a checkout quote. An **allowance** covers a specified part or accessory without a confirmed current one-unit price. Shipping, tax, duties, software hosting, and paid printing services are excluded.
 
@@ -28,7 +30,7 @@ Use the display's supplied cable connection to Pi GPIO rather than assuming its 
 
 If the G display remains unavailable, the [3.5 inch HDMI IPS screen](https://www.waveshare.com/3.5inch-HDMI-LCD.htm) is a documented substitute: reserve $36 plus $8 for a mini-HDMI cable. That raises A to **$123**. Touch is SPI on this substitute; display video uses HDMI.
 
-## B Recommended portable prototype
+## B Autofocus Linux prototype
 
 **$150 parts budget.** Retains the small Zero 2 W but upgrades the parts that most affect everyday use: autofocus and a clearer display. The [Camera Module 3](https://www.raspberrypi.com/products/camera-module-3/) has a 12 MP IMX708 sensor and an integrated autofocus lens. Select standard visible-light, 75° diagonal FoV. The separate $15 sensor assembly is not a complete plug-in camera board.
 
@@ -95,8 +97,8 @@ If Zero stock prevents starting B, substitute the Pi 4, use the camera's include
 
 Several Waveshare pages refused direct fetching; their indexed listings and accessible vendor documentation supplied the listed prices and specifications. All figures remain order-time checks, particularly variant selectors and stock. Generic cables, cards, and enclosure materials are allowances rather than researched supplier quotes. Buy genuine storage and batteries; a cheap connector or button is easier to substitute than an undocumented camera module.
 
-## What to buy first
+## Purchase order if choosing the Linux alternative
 
-Secure the processor, then buy the camera and correct ribbon. Prove capture and local filtering on a desk before finishing the battery enclosure. For B, follow with the HDMI IPS screen and USB adapter/hub. Add portable power and the DK control link after the imaging path works. Existing tools and any matching cables or charger reduce the totals.
+Only follow this sequence if choosing a Linux build after reviewing the wake/sleep tradeoff. Secure the processor, then buy the camera and correct ribbon. Prove capture and local filtering on a desk before finishing the battery enclosure. For B, follow with the HDMI IPS screen and USB adapter/hub. Add portable power and the DK control link after the imaging path works. The current totals already credit owned storage, bank, and charger as described above.
 
 No flash, optical stabilization, optical zoom, waterproofing, or cellular modem is included. Away from a Wi-Fi network, uploading requires a phone hotspot or waiting until the next connection. The DK makes the first assembly substantially larger than a pocket camera; miniaturization belongs to the later PCB stage.
