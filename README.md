@@ -12,6 +12,17 @@ It includes a 5 MP autofocus Arducam Mega, a 3.5 inch SPI IPS display with micro
 
 **There is no Raspberry Pi in the handheld MCU design.** A separate computer/server runs the experimental personal-account uploader; the existing development computer can host initial tests. Local filters and preview remain camera-side requirements to benchmark. The final battery/sleep circuit and custom PCB are deferred until those measurements. Do not also buy the Pi accessories below for this experiment.
 
+## Which build to choose
+
+Ranked among the four costed builds for this owner's priorities: quick wake/sleep, eventual custom PCB, local filters and usable preview, with an interest in using the owned Nordic. This is an engineering recommendation, not a measured performance ranking.
+
+1. **Nordic prototype — $91:** recommended first experiment. Reuses the preferred DK and investigates the MCU power architecture. The smart SPI camera makes buffered JPEG capture practical; arbitrary local filters and preview remain the largest technical uncertainty. Proceed only as a development project, not a guarantee that this processor will meet every final requirement. [Camera interface documentation](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/).
+2. **Pi build B — $150:** strongest alternative if getting the complete photography/filter workflow working sooner matters most. Camera Module 3 provides autofocus and a supported libcamera imaging stack, with an 800 × 480 preview screen in this BOM. Linux startup and standby power still need work. Choose B first if schedule and implementation certainty outweigh MCU wake/sleep goals. [Camera Module 3 documentation](https://www.raspberrypi.com/products/camera-module-3/).
+3. **Pi build A — $99:** choose for the lowest Linux parts budget. Its fixed-focus camera and lower-resolution SPI preview save $51 versus B, but compromise the everyday camera experience. It retains the Linux startup/power tradeoff.
+4. **Pi build C — $323:** choose specifically for interchangeable optics and greater processing headroom. Its size, manual focus and larger power budget make it a weaker fit for this compact quick-snapshot project.
+
+The DE10-Lite is a separate RTL/image-pipeline learning route, not a costed ready-to-order replacement. The likely C031C6 Nucleo is not an imaging upgrade. ESP32-S3 with PSRAM remains an uncosted fallback candidate if Nordic benchmarks fail. Keep the current Nordic BOM as the next purchase; none of these choices resolves the personal-account publishing uncertainty.
+
 ## Three Linux reference price points
 
 These preserve the earlier Pi options for comparison. They are not validated fast-wake/sleep designs, and the MCU experiment has a different camera/display interface. Do not buy Pi-specific accessories for the Nordic experiment.
