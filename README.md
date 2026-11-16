@@ -4,6 +4,14 @@ Build a camera with Wi-Fi, BLE, local photo filters, a useful preview screen, an
 
 Original BOM research: November 14, 2026. Architecture and owned inventory updated November 15. Prices are USD purchasing budgets for one prototype, before shipping and tax. These are component selections and a proposed architecture; camera firmware and upload software have not been implemented or tested on hardware. Read the [current low-power decision](docs/low-power-architecture.md) before buying parts.
 
+## Current shopping list: Nordic, no Pi
+
+**Use the [Nordic parts list](docs/nordic-parts-list.md) and [bom.csv](bom.csv): $91 reserved before shipping/tax**, or $72 if the specified adapters, passives and USB cables are already owned. This is the bench kit to buy for the current experiment, not a tested complete camera.
+
+It includes a 5 MP autofocus Arducam Mega, a 3.5 inch SPI IPS display with microSD socket, three directional voltage-translator ICs and their prototyping parts, and a 3.3 V peripheral supply. It reuses the Nordic DK, storage, bank, charger and tools where compatible. The list specifies exact models, purchase links, quantities, voltage domains and a proposed pin allocation.
+
+**There is no Raspberry Pi in the handheld MCU design.** A separate computer/server runs the experimental personal-account uploader; the existing development computer can host initial tests. Local filters and preview remain camera-side requirements to benchmark. The final battery/sleep circuit and custom PCB are deferred until those measurements. Do not also buy the Pi accessories below for this experiment.
+
 ## Three Linux reference price points
 
 These preserve the earlier Pi options for comparison. They are not validated fast-wake/sleep designs, and the MCU experiment has a different camera/display interface. Do not buy Pi-specific accessories for the Nordic experiment.
@@ -14,7 +22,7 @@ These preserve the earlier Pi options for comparison. They are not validated fas
 | B Autofocus Linux prototype | **$150** | 12 MP IMX708 Camera Module 3, autofocus | 3.5 inch IPS, 800 × 480, HDMI | Better everyday photography and preview; modest processing speed |
 | C Optics and processing prototype | **$323** | 12.3 MP IMX477 HQ Camera M12 plus 8 mm lens | 4 inch IPS, 720 × 720, HDMI | More processing headroom and interchangeable lenses; manual focus and larger body |
 
-Updated November 15: your 64 GB SD card, power bank, and wall charger are already owned. A/B reserve $0 for those items, subject to compatibility checks. C retains its separate UPS, cells, and matching 8.4 V charger pending verification of your bank. All builds reuse your Nordic DK at $0. Allow roughly $15–35 shipping for A/B and $25–45 for C, plus applicable tax. See the [itemized parts list](docs/parts-list.md) and [spreadsheet CSV](bom.csv) for quantities, purchase links, price evidence, and exact variants.
+Updated November 15: your 64 GB SD card, power bank, and wall charger are already owned. A/B reserve $0 for those items, subject to compatibility checks. C retains its separate UPS, cells, and matching 8.4 V charger pending verification of your bank. All builds reuse your Nordic DK at $0. Allow roughly $15–35 shipping for A/B and $25–45 for C, plus applicable tax. See the [Linux reference parts list](docs/parts-list.md) and [Pi reference CSV](bom-pi-reference.csv) for quantities, purchase links, price evidence, and exact variants.
 
 **Availability affects the first two builds:** several Pi Zero 2 W suppliers currently show out of stock, and the budget SPI screen also shows out of stock. Budget allowances do not establish availability. The parts list includes substitution costs; secure the processor before ordering its accessories.
 
@@ -28,7 +36,7 @@ An experimental uploader using [instagrapi](https://github.com/subzeroid/instagr
 
 Your nRF7002 DK combines the nRF7002 Wi-Fi companion with an nRF5340 host that supports BLE. Its application core has 512 KB RAM. A single 4 MP RGB888 image needs approximately **12 MB**, but a full-frame allocation is not required to capture or upload a JPEG: a smart camera can buffer/compress it, and Nordic can stream small chunks. Local decode/filter/re-encode, preview, and Wi-Fi/TLS must then fit the CPU and RAM budgets. [Nordic DK hardware](https://docs.nordicsemi.com/r/bundle/ug_nrf7002_dk/page/ug/nrf7002_dk/intro.html), [nRF5340 specification](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/keyfeatures_html5.html).
 
-The [Arducam Mega 5 MP autofocus camera](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html), listed at $34.99, is the next experiment candidate, outside the Linux totals. Its controller and frame buffer make SPI capture practical. It does not by itself establish arbitrary hue/preset processing or a smooth preview. A Nordic driver, suitable 1.8 ↔ 3.3 V signal translation, storage, and display integration are still needed.
+The [Arducam Mega 5 MP autofocus camera](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html), listed at $34.99, is selected for the Nordic prototype BOM, outside the Linux totals. Its controller and frame buffer make SPI capture practical. It does not by itself establish arbitrary hue/preset processing or a smooth preview. The new BOM supplies the display/storage interface and 1.8 ↔ 3.3 V translation; firmware integration and performance testing remain.
 
 The personal-account uploader can run on a home/server machine, with the camera sending HTTPS images and sleeping after durable receipt. Receipt and successful Instagram publication are separate statuses. There is no need to carry a Pi solely to run the uploader.
 

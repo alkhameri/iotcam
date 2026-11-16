@@ -1,6 +1,6 @@
 # Fast wake, capture, upload, and sleep
 
-Decision updated November 15, 2026. This supersedes the original recommendation to start with a Raspberry Pi. The three Linux BOMs remain costed alternatives, not the current shopping recommendation. No firmware, timing, image-quality, or current measurements have been completed.
+Decision updated November 15, 2026. This supersedes the original recommendation to start with a Raspberry Pi. The [current Nordic prototype BOM](nordic-parts-list.md) reserves $91 and includes no Pi. The three Linux BOMs remain costed alternatives, not the current shopping recommendation. No firmware, timing, image-quality, or current measurements have been completed.
 
 ## Current direction
 
@@ -73,7 +73,7 @@ Yes, but distinguish a custom carrier using modules from a board integrating the
 | Raspberry Pi | Compute Module on a custom carrier | The module retains processor/RAM and optional eMMC/radios. It is not equivalent to placing a readily documented bare Nordic MCU on the board. |
 | Smart SPI camera | Connector for the complete camera/lens/controller module | Bare-sensor integration additionally needs the camera receiver, buffer, ISP/JPEG path. Do not assume the Arduchip hardware/bitstream can be reproduced from the host SDK. |
 | SPI IPS display | Documented panel/controller and FPC connector, with controlled backlight supply | Confirm pinout, controller initialization, available supply rails, and signal voltages. HDMI driver boards are unnecessary for the MCU path. |
-| SD breakout | SD socket, supply, decoupling and interface protection/translation as needed | Confirm the owned card's form factor and filesystem support without erasing it. |
+| SD socket on the selected display module | SD socket, supply, decoupling and interface protection/translation as needed | No separate SD breakout is required for the prototype. Confirm the owned card's form factor and filesystem support without erasing it. |
 | Power bank | Battery connector, charging/power-path ICs, regulators, load switches | The owned bank is useful test equipment; its electronics are not the final low-standby power design. |
 
 Raspberry Pi explicitly provides [Compute Module IO-board designs as carrier references](https://www.raspberrypi.com/documentation/computers/compute-module.html). That is the supported practical Pi route; a bare Broadcom-plus-DDR board is a substantially different sourcing and high-speed design project. Keeping a camera module or a radio module on a custom board is normal and can be the best first revision. A completely module-free board has not been established by this BOM.
@@ -90,7 +90,7 @@ If local processing fails the Nordic benchmarks, a concrete next candidate is **
 
 ## Next purchase and acceptance measurements
 
-The [Arducam New Mega 5 MP autofocus B040101](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html), indexed at **$34.99**, is the next camera candidate. This is an experiment cost outside the Linux totals, not a complete camera BOM. Before ordering, verify revision-specific documentation, SPI voltage requirements, and availability. Select the directional level translator and wiring alongside it; existing SOP breakout boards do not establish electrical compatibility. Then select a documented SPI IPS display and SD socket breakout after pin allocation. Reuse owned storage and power where compatible.
+Use the [itemized Nordic prototype shopping list](nordic-parts-list.md) and [main CSV](../bom.csv), **$91 reserved before shipping/tax**. They select the Arducam New Mega 5 MP autofocus B040101, Waveshare 3.5inch Capacitive Touch LCD with microSD socket, two TXU0304 and one TXU0104 translator ICs, adapters/passives, and a separate 3.3 V supply. The list includes a proposed pin allocation checked against Nordic board definitions. Reuse owned storage and power where compatible. No Pi, HDMI display, CSI ribbon or separate SD breakout is required. This is an orderable experiment kit; the complete camera firmware, final portable battery circuit and performance remain to be validated.
 
 Record these results before selecting the final processor or laying out a PCB:
 

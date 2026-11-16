@@ -1,0 +1,79 @@
+# Nordic camera prototype: current shopping list
+
+Reviewed November 15, 2026. **Buy from this list for the current MCU experiment. No Raspberry Pi is used inside this camera.** The main [bom.csv](../bom.csv) now contains these Nordic parts; the old three Pi builds are preserved in [bom-pi-reference.csv](../bom-pi-reference.csv) and the [Linux reference parts list](parts-list.md).
+
+**Budget: $91 before shipping/tax**, including allowances for adapters, passives, and USB cables you might already own. This is a bench-development kit for 5 MP capture, preview, storage, filtering experiments, and Wi-Fi transfer. Firmware still needs implementation, and full-resolution filter performance and personal-account Instagram publication are unproven. It is not a completed portable camera or a final low-power PCB BOM.
+
+The camera sends photos through Nordic Wi-Fi to an uploader running on a computer/server. Use the existing development computer for initial tests; it must remain awake and reachable. A home Pi could optionally host that service, but purchasing one is unnecessary. Away from home, the camera needs internet access and a reachable service; a laptop that is asleep or unreachable will not publish the queued images. The personal-account adapter remains experimental.
+
+## Order these parts
+
+USD budgets are rounded allowances, not checkout quotes. Some prices/availability came from indexed supplier pages; verify the exact SKU and stock at checkout. No purchase has been made. The display is sourced from Waveshare and the camera from Arducam; translator ICs have explicit part numbers rather than an undocumented marketplace substitution.
+
+| Item and purchase link | Qty to order | Budget | Selection / evidence |
+| --- | ---: | ---: | --- |
+| [Arducam New Mega 5 MP autofocus camera, B040101](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html) | 1 | $35 | Indexed price $34.99. Select the **5 MP autofocus SPI** version. Includes lens/controller/buffering; no separate lens or Pi CSI cable. Not the 3 MP, NoIR, or bare MIPI camera. |
+| [Waveshare 3.5inch Capacitive Touch LCD, SKU 29318](https://www.waveshare.com/product/3.5inch-capacitive-touch-lcd.htm) | 1 | $20 | 320 × 480 IPS/ST7796S, SPI display, built-in microSD socket. Vendor category price range $18.97–19.99. Choose the module with **GH1.25 15-pin cable**. Not the RPi LCD F/G, HDMI, DPI, or ESP32 board. |
+| [TI TXU0304PWR, DigiKey cut tape](https://www.digikey.com/en/products/detail/texas-instruments/TXU0304PWR/14641567) | 2 ICs | $4 | Indexed one-unit price $1.05 each, shown in stock. Three forward channels and one return channel; one IC for camera SPI, one for display/SD SPI. Select **PWR / TSSOP-14**, cut tape, not a full reel or QFN package. |
+| [TI TXU0104PWR, DigiKey cut tape](https://www.digikey.com/en/products/detail/texas-instruments/TXU0104PWR/14641439) | 1 IC | $2 | Indexed one-unit price $1.05, shown in stock. Four forward channels for display CS, data/command, reset and backlight control. Same TSSOP-14 package. |
+| [Adafruit 1210 SOIC-14/TSSOP-14 adapter PCB six-pack](https://www.adafruit.com/product/1210) | 1 pack, if needed | $5 | Allowance; current checkout price/stock not verified. Three adapters are used. Skip if you already have at least three **0.65 mm-pitch TSSOP-14** adapters; a generic SOP adapter is not automatically a match. Headers/passives are separate. |
+| Translator passives and 2.54 mm headers | 1 set, if needed | $6 | Allowance: at least six 100 nF ceramic bypass capacitors, two 10 µF capacitors rated ≥6.3 V, six 10 kΩ resistors, three 40-pin male header strips. Reuse matching stock. Includes spare pull resistors; do not install arbitrary pull-ups on data lines. |
+| [SparkFun Buck Regulator Breakout, 3.3 V AP63203, COM-18356](https://www.sparkfun.com/sparkfun-buck-regulator-breakout-3-3v-ap63203.html) | 1 | $8 | Vendor category lists $7.50 and in stock; individual page fetch did not expose price. 5 V input to a separate regulated 3.3 V peripheral rail. Select **3.3 V**, not the 5 V AP63357. Board includes its converter power components. |
+| [Adafruit 4090 USB-C power-input breakout](https://www.adafruit.com/product/4090) | 1 | $3 | [DigiKey listing](https://www.digikey.com/en/products/detail/adafruit-industries-llc/4090/9951930) $2.95, shown in stock. Has USB-C CC pull-downs; use VBUS/GND to feed the buck regulator. It is not a PD voltage trigger or battery charger. |
+| USB cable allowance | 1 set, if needed | $8 | Data cable fitting the owned DK's USB connector, plus a cable from the bank/charger to the USB-C breakout. Confirm the DK revision/connector and bank's output connector before selecting cables. Reuse owned cables; the display cable is already included above. |
+| **Total reserved** | | **$91** | Shipping, tax, hosting and optional future hardware excluded. |
+
+If the adapter pack, passives and USB cables are already covered, subtract $19: **$72**. Do not buy spares merely to meet the budget. Standard passives are appropriate low-cost marketplace purchases; match capacitance, resistor value, package and header pitch. Price evidence: [Waveshare display category](https://www.waveshare.com/product/displays/lcd-oled/lcd-oled-2.htm?dir=asc&order=price), [SparkFun power category](https://www.sparkfun.com/components/power/power-accessories.html).
+
+The display has touch hardware, but **the initial UI uses the DK's two buttons**. Touch needs additional bidirectional I²C translation and integration, excluded here. No separate SD breakout, external Wi-Fi/BLE board, programmer, lens, HDMI cable, Pi CSI ribbon, or replacement SD card is needed for this bench kit. The owned SD card must physically be microSD to use the display socket; if it is full-size SD, resolve that before ordering a replacement.
+
+## Reuse what is already owned
+
+| Owned item | Role / remaining check |
+| --- | --- |
+| nRF7002 DK | Application/BLE on nRF5340 and Wi-Fi on nRF7002; onboard programmer and two buttons. |
+| 64 GB SD card | Image files and persistent queue. Confirm microSD form factor and firmware filesystem support; do not erase existing data. |
+| Power bank and wall charger | Bench power after checking 5 V output ratings and connector types. Bank capacity and low-load shutdown behavior remain unknown. |
+| Development computer | Firmware tools and initial upload service. An always-on reachable service is needed for unattended posting. |
+| Wires, soldering tools, compatible breakout boards | Short point-to-point prototype wiring; assemble the three translator adapters. |
+| STM32 Nucleo and DE10-Lite | Kept available, not required or purchased for this configuration. |
+
+## Why the interfaces fit
+
+The Nordic DK uses 1.8 V GPIO; camera/display-side signals use a 3.3 V domain in this plan. The display's built-in translation supports its advertised 3.3/5 V host interface, **not a direct 1.8 V Nordic connection**. All three external translators have VCCA at the DK's 1.8 V reference and VCCB at the peripheral 3.3 V rail. TXU0304 is a fixed-direction SPI translator; TXU0104 supplies extra output controls. [TI TXU0304 documentation](https://www.ti.com/lit/ds/symlink/txu0304.pdf), [TI TXU0104 documentation](https://www.ti.com/product/TXU0104), [Nordic voltage reference](https://devzone.nordicsemi.com/f/nordic-q-a/100241/nr7002dk-i2c-logic-level/428917).
+
+| Translator | Nordic → peripheral | Peripheral → Nordic |
+| --- | --- | --- |
+| U1: TXU0304 | Camera SCLK, MOSI, CS | Camera MISO |
+| U2: TXU0304 | Display/SD shared SCLK, MOSI; SD_CS | Display/SD shared MISO |
+| U3: TXU0104 | LCD_CS, LCD_DC, LCD_RST, LCD_BL | None |
+
+The display and SD socket share their SPI data/clock wires, with separate selects and serialized transactions. The camera uses a different SPI bus. The inspected [display schematic](https://files.waveshare.com/wiki/3.5inch%20Capacitive%20Touch%20LCD/3.5inch_Capacitive_Touch_LCD_Schematic.pdf) exposes both selects on its 15-pin connector and includes the SD socket, display logic translation, regulator and backlight transistor. Leave touch connections unconnected for this first version; its reset pull-up is present on the module. Use low SPI speed for bring-up, then test faster transfers and display/SD bus sharing.
+
+Each translator needs a 100 nF capacitor at each supply pin: **six capacitors total**. Put a 10 kΩ pull-down on their common OE control so translation stays disabled during reset; firmware enables it only after the rails and chip-select states are valid. Pull active-low camera/SD/LCD selects high on the peripheral side where required. Follow each IC's pinout: the return channel on TXU0304 runs in the opposite direction. The 3 ICs plus 3 adapters are intentionally individual parts, requiring soldering.
+
+For bench power, run the DK from its computer USB connection. Feed the separate USB-C breakout from the bank/charger, then its 5 V into the buck converter. The buck's 3.3 V output powers the camera, LCD module VCC and translator B sides. Connect grounds together, but **do not connect this 3.3 V output to the DK's 1.8 V rail or join independent USB 5 V sources**. The peripheral supply should provide a stable 5 V with at least 1 A available as a bench sizing target; actual peaks still need measurement. Never assume the DK header can power the camera/backlight/SD load. [Buck converter guide](https://learn.sparkfun.com/tutorials/buck-regulator-hookup-guide/all).
+
+## Proposed DK pin allocation
+
+This checks that the purchase plan has enough usable signals; it is **not flashed or hardware-tested wiring**. Match the actual DK revision and SDK before connecting power. Arduino-style header names identify physical signals, not Arduino firmware requirements.
+
+| Function | nRF5340 GPIO | Header label / configuration |
+| --- | --- | --- |
+| Camera SCLK / MOSI / MISO / CS | P0.04 / P0.05 / P0.06 / P0.07 | A0 / A1 / A2 / A3; configure SPIM2 |
+| Display + SD SCLK / MOSI / MISO | P1.15 / P1.13 / P1.14 | D13 / D11 / D12; SPIM3 |
+| SD_CS | P1.12 | D10 |
+| LCD_CS | P1.11 | D9 |
+| LCD_DC | P1.02 | D14; disable default I²C1 |
+| LCD_RST / LCD_BL | P0.25 / P0.26 | A4 / A5 |
+| All translator OE pins | P1.03 | D15; disable default I²C1, 10 kΩ to GND |
+
+Keep **P1.10/D8 reserved for the radio switch**. Also preserve QSPI Wi-Fi, SPI4 onboard flash, the console, radio-coexistence signals and the two onboard buttons. The allocation was checked against Nordic's board definitions at revision `56d89cda90af56e869e25a6df86df42acb99a886`: [header/peripheral mapping](https://github.com/nrfconnect/sdk-zephyr/blob/56d89cda90af56e869e25a6df86df42acb99a886/boards/nordic/nrf7002dk/nrf5340_cpuapp_common.dtsi), [SPI pin mapping](https://github.com/nrfconnect/sdk-zephyr/blob/56d89cda90af56e869e25a6df86df42acb99a886/boards/nordic/nrf7002dk/nrf5340_cpuapp_common_pinctrl.dtsi), [Wi-Fi control pins](https://github.com/nrfconnect/sdk-zephyr/blob/56d89cda90af56e869e25a6df86df42acb99a886/boards/nordic/nrf7002dk/nrf70_common.dtsi). No device-tree overlay or firmware is included yet.
+
+## Buy later, after the experiment
+
+- Final battery, charger/power-path circuit, independently switched rails, enclosure and custom PCB. This bench supply does not establish the final sleep current; an ordinary bank may disconnect at low load.
+- Touch translation, if touch adds value beyond the two-button UI.
+- Another image processor only if the Nordic misses the local filter/preview targets. Do not buy both the Pi BOM and this kit as a precaution.
+
+The smart camera and LCD remain modules in the first custom-PCB design. The translator ICs, connectors and power circuitry can move onto that PCB; eliminating the camera's controller module requires a separate imaging-interface design. Follow the [architecture and acceptance measurements](low-power-architecture.md) before selecting the final processor. Camera image quality, full filter performance, wake latency, unattended personal-account posting and battery life have not been validated by this purchasing review.
