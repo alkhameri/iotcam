@@ -1,6 +1,6 @@
 # Preview display sourcing and alternatives
 
-Checked November 15, 2026, Pacific time. **Selected: iPistBit MSP3525, “3.5inch IPS No Touch”**, from [IPistBit Official Store](https://www.aliexpress.us/item/3256805809616969.html). The current [shopping list](nordic-parts-list.md) and [BOM](../bom.csv) reserve **$9 for the screen**, replacing the $20 Waveshare allowance. No purchase or hardware test has been made.
+Checked November 15, 2026, Pacific time. **Selected: iPistBit MSP3525, “3.5inch IPS No Touch”**, from [IPistBit Official Store](https://www.aliexpress.us/item/3256805809616969.html). The current [shopping list](nordic-parts-list.md) and [BOM](../bom.csv) reserve **$9 for the screen**, replacing the $20 Waveshare allowance. The screen is in the November 16 cart, not confirmed purchased or hardware-tested; the owner has separately purchased the Mega camera.
 
 ## Price and exact selection
 
@@ -13,7 +13,7 @@ Checked November 15, 2026, Pacific time. **Selected: iPistBit MSP3525, “3.5inc
 
 These are unsigned-in US listing observations, not checkout quotes for the owner's delivery address. Promotions, shipping and stock can change. Compare the **selected variant's delivered total**, not search-card prices or platform-generated AI summaries.
 
-The new parts allowance is **$76**, or **$60** if matching adapters, passives and USB cables are owned. Display shipping adds **$9.12** to those allowances at the observed rate, before other shipping/tax. The Waveshare fallback restores $11 to the parts allowance and requires its original wiring. This is an $11 parts-budget reduction, not a verified $11 delivered saving.
+After the November 16 Mega purchase update, the remaining parts allowance is **$41**, or **$25** if matching adapters, passives and USB cables are owned. The earlier allowance including a camera purchase was $76. Optional cart extras are excluded; see the [cart review](cart-review-2026-11-16.md). Display shipping adds **$9.12** to those allowances at the observed rate, before other shipping/tax. The Waveshare fallback restores $11 to the parts allowance and requires its original wiring. This is an $11 parts-budget reduction, not a verified $11 delivered saving.
 
 ## Amazon Hosyond candidate and Waveshare shipping update
 
@@ -27,7 +27,7 @@ The proposed [Amazon Hosyond display, ASIN B0BJDTL9J3](https://www.amazon.com/dp
 - **Preview quality:** the Amazon feature list and linked family specifications do not identify an IPS panel. Same resolution alone does not establish equivalent viewing angles or color behavior. This is an unverified panel property, not proof that every unit has a TN panel.
 - **Connection and firmware:** the supplier's guide shows an MPI3501-style board with a 26-pin Pi socket; the [LCDWiki family documentation](https://www.lcdwiki.com/3.5inch_RPi_Display) specifies ILI9486, rather than the selected ST7796 module. Adaptation would require a different header map, power review and controller-specific firmware. Existing Pi/Linux drivers do not run on nRF5340. SPI makes MCU adaptation plausible; a Pi is not inherently required to drive it.
 
-Evidence: [Hosyond support site](https://hosyond.com/) → **3.5 inch RPi Display** → [supplier tutorial](https://special-watercress-61d.notion.site/3-5inch-RPi-Display-2a9108be7df181468273ebd1d8175039). The tutorial's MPI3501 board photos were visually checked. Exact delivered revisions are still untested; do not reuse the MSP3525 wiring table for this candidate. The Amazon product remains an evaluated alternative, not a BOM substitution. Current parts allowance stays **$76 before shipping/tax**.
+Evidence: [Hosyond support site](https://hosyond.com/) → **3.5 inch RPi Display** → [supplier tutorial](https://special-watercress-61d.notion.site/3-5inch-RPi-Display-2a9108be7df181468273ebd1d8175039). The tutorial's MPI3501 board photos were visually checked. Exact delivered revisions are still untested; do not reuse the MSP3525 wiring table for this candidate. The Amazon product remains an evaluated alternative, not a BOM substitution. This assessment did not change the $76 allowance at the time; the subsequent Mega purchase update reduces remaining purchases to **$41 before shipping/tax**.
 
 ## Preview suitability
 
