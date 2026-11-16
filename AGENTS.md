@@ -22,7 +22,8 @@ The owner wants every completed project change committed and pushed as it is add
 
 ## Existing hardware and constraints
 
-- Already owned: nRF7002 DK, an STM32 Nucleo (owner reports C032C6; exact marking to confirm), DE10-Lite FPGA, 64 GB SD card, power bank, wall charger, and prototyping tools.
+- Already owned: nRF7002 DK, an STM32 Nucleo (owner reports C032C6; exact marking to confirm), DE10-Lite FPGA, OV2640 camera on a flat ribbon cable, 64 GB SD card, power bank, wall charger, and prototyping tools.
+- The owned OV2640 is a roughly 2 MP parallel-output sensor module, not a confirmed SPI/FIFO carrier. It does not meet the retained 4 MP minimum or replace the selected Arducam Mega in the current BOM. Its ribbon pinout, power circuitry and connector remain unidentified; see `docs/owned-ov2640.md`. Do not infer SPI or Pi CSI compatibility from the sensor name or ribbon cable.
 - The Instagram account must remain personal. Do not silently assume professional-account APIs satisfy the requirement.
 - Quick shutter wake, capture/upload/sleep, low standby power, and eventual custom PCB integration are priorities. The current direction is a Nordic plus buffered 5 MP SPI camera experiment, subject to local-filter and preview benchmarks. The three Pi BOMs are reference alternatives.
 - The Nordic handheld BOM includes no Pi; an existing computer or separate server hosts the experimental Instagram adapter. The $87 bench kit is not a validated full-feature camera or final battery/PCB BOM. Preserve 1.8 V to 3.3 V translation and avoid GPIO P1.10/D8, reserved for the radio switch in the reviewed board definition.

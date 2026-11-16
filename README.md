@@ -12,6 +12,8 @@ It includes a 5 MP autofocus Arducam Mega, a 3.5 inch SPI IPS display with micro
 
 **There is no Raspberry Pi in the handheld MCU design.** A separate computer/server runs the experimental personal-account uploader; the existing development computer can host initial tests. Local filters and preview remain camera-side requirements to benchmark. The final battery/sleep circuit and custom PCB are deferred until those measurements. Do not also buy the Pi accessories below for this experiment.
 
+The owned **OV2640 on a flat ribbon cable** is recorded at $0 as an optional development camera. Its 1600 × 1200 image is roughly 2 MP and its sensor interface is parallel, so it does not meet the retained 4 MP minimum or directly replace the buffered 5 MP SPI camera. The current budget remains $87; see the [datasheet assessment and reuse options](docs/owned-ov2640.md).
+
 ## Which build to choose
 
 Ranked among the four costed builds for this owner's priorities: quick wake/sleep, eventual custom PCB, local filters and usable preview, with an interest in using the owned Nordic. This is an engineering recommendation, not a measured performance ranking.

@@ -32,6 +32,7 @@ The display has touch hardware, but **the initial UI uses the DK's two buttons**
 | Owned item | Role / remaining check |
 | --- | --- |
 | nRF7002 DK | Application/BLE on nRF5340 and Wi-Fi on nRF7002; onboard programmer and two buttons. |
+| OV2640 camera on a flat ribbon cable | Optional $0 development hardware, not used in the current wiring plan. Roughly 2 MP parallel output; exact connector, flex pinout and power circuitry unknown. Does not replace the 5 MP SPI camera or reduce this budget. See [OV2640 assessment](owned-ov2640.md). |
 | 64 GB SD card | Image files and persistent queue. Confirm microSD form factor and firmware filesystem support; do not erase existing data. |
 | Power bank and wall charger | Bench power after checking 5 V output ratings and connector types. Bank capacity and low-load shutdown behavior remain unknown. |
 | Development computer | Firmware tools and initial upload service. An always-on reachable service is needed for unattended posting. |

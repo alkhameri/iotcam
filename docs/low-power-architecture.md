@@ -82,6 +82,8 @@ The stock Nordic DK GPIO is 1.8 V. Confirm camera, display, and SD logic levels,
 
 ## Other owned hardware and fallback
 
+The owner also has an **OV2640 camera on a flat ribbon cable**. The supplied sensor datasheet specifies 1600 × 1200 usable images and parallel video output, with SCCB register control and JPEG support. It is useful for a separate capture experiment with a compatible host, but does not meet the 4 MP requirement or directly replace the selected SPI module. Keep the $35 camera allowance and $87 total; see the [module assessment](owned-ov2640.md) before selecting an adapter or wiring it to either owned board.
+
 The owner reported “stm nucleo c032c6 nd.” The likely match is [NUCLEO-C031C6](https://www.st.com/en/evaluation-tools/nucleo-c031c6.html), but the exact marking remains unconfirmed. If so, its [STM32C031C6](https://www.st.com/en/microcontrollers-microprocessors/stm32c031c6.html) is a 48 MHz Cortex-M0+ with 32 KB flash and 12 KB SRAM. It is useful for simple control experiments, not an upgrade over nRF5340 for this imaging workload. An STM32H7 would be a different, unowned board.
 
 The DE10-Lite offers substantial parallel-processing potential and external SDRAM, but building camera input, encoding, storage, power control, and portable display support is a separate project. It is not selected for this fast-wake prototype; see the [FPGA assessment](design.md#using-the-existing-de10-lite-fpga).

@@ -106,6 +106,8 @@ The main integration requirements are:
 
 Start FPGA development with test patterns or stored image tiles and compare its output against software reference filters. Then prove camera capture and VGA preview before integrating Nordic uploads or buying a portable display. Sending whole RGB frames from a Pi over a slow SPI link can erase the benefit of hardware acceleration, so an eventual live pipeline should receive camera pixels directly. Keep the FPGA as a development option until that interface and the desired learning scope justify a separate BOM.
 
+The newly identified owned [OV2640 flat-ribbon camera](owned-ov2640.md) is a possible low-resolution FPGA capture exercise instead of purchasing another sensor solely for learning. This requires identifying its flex pinout, providing the proper rails/clock and implementing capture logic; it is not a tested direct connection to DE10-Lite. Its roughly 2 MP output does not meet the final camera's 4 MP minimum.
+
 ## Nordic only experiment and future PCB
 
 The [Arducam Mega 5 MP autofocus SPI camera](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html) is now the **first experiment candidate at $34.99**, excluded from the three Linux totals. Its [vendor documentation](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/) describes onboard buffering, JPEG output, and an 8 MHz SPI interface. It can enable capture and streamed upload without a full-frame buffer on the MCU. Voltage translation and a driver port still need checking. Arbitrary local full-resolution filters and processed preview remain benchmark requirements, not established capabilities of the complete proposed build.
