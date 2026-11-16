@@ -2,6 +2,8 @@
 
 Checked November 15, 2026, Pacific time (November 16 UTC), against the current **Nordic/no-Pi** BOM. AliExpress adapters and USB-C input originally reduced the allowance from $91 to $87. The subsequent [display review](display-options.md) selects the documented iPistBit MSP3525, lowering the current **parts allowance to $76**, or **$60** if the specified adapters, passives and cables are owned. **Display shipping alone is currently $9.12 extra**; this is not an $11 delivered saving unless other shipping is equal. See the [BOM](../bom.csv) and [shopping list](nordic-parts-list.md).
 
+**November 16 update:** the owner reports $12 Waveshare shipping, making that fallback approximately $32 before tax against its $20 item allowance. [Amazon Hosyond B0BJDTL9J3](https://www.amazon.com/dp/B0BJDTL9J3) was checked at $17.99 with conditional free shipping; it remains unselected because its Pi-header design lacks the selected module's microSD slot and does not establish IPS equivalence. See the [Amazon assessment](display-options.md#amazon-hosyond-candidate-and-waveshare-shipping-update). Current BOM and totals are unchanged.
+
 Prices below are USD observations from unsigned-in US product pages, not completed checkout quotes. Shipping was shown for the browser's destination, not a verified delivery address. Crossed-out reference prices are not verified returning-customer prices. Welcome offers, coins, bulk discounts and cart coupons are excluded from the budget calculation. Do not add every $1.09 welcome offer together to estimate an order. Existing supplier prices are the earlier indexed prices/allowances, not newly checked delivered totals. No orders were placed.
 
 ## Selected AliExpress purchases

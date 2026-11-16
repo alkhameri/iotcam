@@ -1,4 +1,4 @@
-# Cheaper AliExpress preview display
+# Preview display sourcing and alternatives
 
 Checked November 15, 2026, Pacific time. **Selected: iPistBit MSP3525, “3.5inch IPS No Touch”**, from [IPistBit Official Store](https://www.aliexpress.us/item/3256805809616969.html). The current [shopping list](nordic-parts-list.md) and [BOM](../bom.csv) reserve **$9 for the screen**, replacing the $20 Waveshare allowance. No purchase or hardware test has been made.
 
@@ -14,6 +14,20 @@ Checked November 15, 2026, Pacific time. **Selected: iPistBit MSP3525, “3.5inc
 These are unsigned-in US listing observations, not checkout quotes for the owner's delivery address. Promotions, shipping and stock can change. Compare the **selected variant's delivered total**, not search-card prices or platform-generated AI summaries.
 
 The new parts allowance is **$76**, or **$60** if matching adapters, passives and USB cables are owned. Display shipping adds **$9.12** to those allowances at the observed rate, before other shipping/tax. The Waveshare fallback restores $11 to the parts allowance and requires its original wiring. This is an $11 parts-budget reduction, not a verified $11 delivered saving.
+
+## Amazon Hosyond candidate and Waveshare shipping update
+
+Reviewed November 16, 2026. The owner reports **$12 shipping for Waveshare**. Against its existing $20 item allowance, that is approximately **$32 delivered before tax**. The November 15 iPistBit observation was $17.97 delivered before tax, about $14 less; actual checkout totals still govern.
+
+The proposed [Amazon Hosyond display, ASIN B0BJDTL9J3](https://www.amazon.com/dp/B0BJDTL9J3), was opened directly. It showed **$17.99**, in stock, sold by HONGXINBAORUI and shipped by Amazon. Free shipping was conditional on Prime or an eligible Amazon-shipped order over $35; no owner-specific delivery quote was obtained. It is a 3.5-inch, 480×320 SPI display with resistive touch and a Raspberry Pi header.
+
+**Recommendation: retain MSP3525 for the Nordic prototype.** The Amazon option is approximately the same price as the observed delivered AliExpress screen if eligible for free shipping, but has these integration differences:
+
+- **Storage:** the board pictured in the supplier's guide has no microSD socket. Its instructions use the Pi's card. The Nordic camera would need a separate card breakout and revised wiring/BOM.
+- **Preview quality:** the Amazon feature list and linked family specifications do not identify an IPS panel. Same resolution alone does not establish equivalent viewing angles or color behavior. This is an unverified panel property, not proof that every unit has a TN panel.
+- **Connection and firmware:** the supplier's guide shows an MPI3501-style board with a 26-pin Pi socket; the [LCDWiki family documentation](https://www.lcdwiki.com/3.5inch_RPi_Display) specifies ILI9486, rather than the selected ST7796 module. Adaptation would require a different header map, power review and controller-specific firmware. Existing Pi/Linux drivers do not run on nRF5340. SPI makes MCU adaptation plausible; a Pi is not inherently required to drive it.
+
+Evidence: [Hosyond support site](https://hosyond.com/) → **3.5 inch RPi Display** → [supplier tutorial](https://special-watercress-61d.notion.site/3-5inch-RPi-Display-2a9108be7df181468273ebd1d8175039). The tutorial's MPI3501 board photos were visually checked. Exact delivered revisions are still untested; do not reuse the MSP3525 wiring table for this candidate. The Amazon product remains an evaluated alternative, not a BOM substitution. Current parts allowance stays **$76 before shipping/tax**.
 
 ## Preview suitability
 
