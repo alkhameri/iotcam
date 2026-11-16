@@ -1,6 +1,6 @@
 # Portable digital camera project
 
-Build a camera with Wi-Fi, BLE, local photo filters, a useful preview screen, and an upload queue. **Start with the approximately $205 build: Raspberry Pi Zero 2 W, Camera Module 3, a 3.5 inch 800 × 480 IPS screen, and the nRF7002 DK you already own.** The Pi handles imaging; the Nordic board provides an embedded controller to develop buttons, BLE provisioning, and Wi-Fi features.
+Build a camera with Wi-Fi, BLE, local photo filters, a useful preview screen, and an upload queue. **Start with the approximately $150 build: Raspberry Pi Zero 2 W, Camera Module 3, a 3.5 inch 800 × 480 IPS screen, and the nRF7002 DK you already own.** The Pi handles imaging; the Nordic board provides an embedded controller to develop buttons, BLE provisioning, and Wi-Fi features.
 
 Research date: November 14, 2026. Prices are USD purchasing budgets for one prototype, before shipping and tax. These are component selections and a proposed architecture; camera firmware and upload software have not been implemented or tested on hardware.
 
@@ -8,11 +8,11 @@ Research date: November 14, 2026. Prices are USD purchasing budgets for one prot
 
 | Build | Parts budget | Camera | Preview screen | Main tradeoff |
 | --- | ---: | --- | --- | --- |
-| A Budget | **$155** | 8 MP IMX219, fixed focus | 3.5 inch IPS, 480 × 320, SPI | Lowest cost; slower preview and more display setup |
-| B Recommended portable prototype | **$206** | 12 MP IMX708 Camera Module 3, autofocus | 3.5 inch IPS, 800 × 480, HDMI | Better everyday photography and preview; modest processing speed |
-| C Optics and processing prototype | **$333** | 12.3 MP IMX477 HQ Camera M12 plus 8 mm lens | 4 inch IPS, 720 × 720, HDMI | More processing headroom and interchangeable lenses; manual focus and larger body |
+| A Budget | **$99** | 8 MP IMX219, fixed focus | 3.5 inch IPS, 480 × 320, SPI | Lowest cost; slower preview and more display setup |
+| B Recommended portable prototype | **$150** | 12 MP IMX708 Camera Module 3, autofocus | 3.5 inch IPS, 800 × 480, HDMI | Better everyday photography and preview; modest processing speed |
+| C Optics and processing prototype | **$323** | 12.3 MP IMX477 HQ Camera M12 plus 8 mm lens | 4 inch IPS, 720 × 720, HDMI | More processing headroom and interchangeable lenses; manual focus and larger body |
 
-All three include portable power, storage, required adapter allowances, and reuse of your Nordic DK at $0. Allow roughly $15–35 shipping for A/B and $25–45 for C, plus applicable tax. See the [itemized parts list](docs/parts-list.md) and [spreadsheet CSV](bom.csv) for quantities, purchase links, price evidence, and exact variants.
+Updated November 15: your 64 GB SD card, power bank, and wall charger are already owned. A/B reserve $0 for those items, subject to compatibility checks. C retains its separate UPS, cells, and matching 8.4 V charger pending verification of your bank. All builds reuse your Nordic DK at $0. Allow roughly $15–35 shipping for A/B and $25–45 for C, plus applicable tax. See the [itemized parts list](docs/parts-list.md) and [spreadsheet CSV](bom.csv) for quantities, purchase links, price evidence, and exact variants.
 
 **Availability affects the first two builds:** several Pi Zero 2 W suppliers currently show out of stock, and the budget SPI screen also shows out of stock. Budget allowances do not establish availability. The parts list includes substitution costs; secure the processor before ordering its accessories.
 

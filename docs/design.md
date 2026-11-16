@@ -71,7 +71,7 @@ Self-hosting on the camera has no required API subscription; paid providers and 
 
 For A/B, the bank powers the Pi's dedicated power input, with screen/DK loads included in the 5 V budget. Check peripheral current and voltage drop during capture plus Wi-Fi transmission. Use a powered hub or separate regulated distribution if the selected peripherals exceed the available USB supply; do not connect multiple independent 5 V supplies together. A charging bank is not automatically an uninterrupted power supply, so shut down before changing its charging state unless that behavior is tested.
 
-An illustrative runtime estimate for the 37 Wh bank is `37 Wh × 0.8 / 5–8 W`, about **3.7–5.9 hours**. For C, two 3 Ah cells in series provide approximately `7.2 V × 3 Ah = 21.6 Wh`; at 80% usable energy and 7–12 W load, about **1.4–2.5 hours**. These are assumptions for sizing, not measured battery-life claims. The DK debugger, screen brightness, radio activity, and processing workload affect the result.
+Your existing bank capacity is unknown. For an illustrative 37 Wh bank, the runtime estimate is `37 Wh × 0.8 / 5–8 W`, about **3.7–5.9 hours**. For C, two 3 Ah cells in series provide approximately `7.2 V × 3 Ah = 21.6 Wh`; at 80% usable energy and 7–12 W load, about **1.4–2.5 hours**. These are assumptions for sizing, not measured battery-life claims. The DK debugger, screen brightness, radio activity, and processing workload affect the result.
 
 Use a software shutdown button and a visible safe-to-power-off state. A future embedded power circuit should monitor battery state and cut power only after Linux has shut down. The large development kit and prototype cabling determine first-build size; none of these lists promises a keychain-sized camera.
 

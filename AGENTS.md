@@ -22,6 +22,6 @@ The owner wants this project tracked in Git with frequent commits and pushes as 
 
 ## Existing hardware and constraints
 
-- Already owned: nRF7002 DK, an unspecified STM32 Nucleo, DE10-Lite FPGA, and prototyping tools.
+- Already owned: nRF7002 DK, an STM32 Nucleo (owner reports C032C6; exact marking to confirm), DE10-Lite FPGA, 64 GB SD card, power bank, wall charger, and prototyping tools.
 - The Instagram account must remain personal. Do not silently assume professional-account APIs satisfy the requirement.
 - The DE10-Lite is an available development option; its addition has not selected a replacement for the three documented build configurations.

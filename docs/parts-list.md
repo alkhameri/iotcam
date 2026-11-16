@@ -1,59 +1,59 @@
 # Camera parts list
 
-Prices checked November 14, 2026, in USD. **Budget** means the amount reserved in the total, rounded to whole dollars. A **listing** is a displayed vendor price, sometimes from an indexed page; it is not a checkout quote. An **allowance** covers a specified part or accessory without a confirmed current one-unit price. Shipping, tax, duties, software hosting, and paid printing services are excluded.
+Prices checked November 14, 2026, in USD; owned inventory updated November 15. **Budget** means the amount reserved in the total, rounded to whole dollars. A **listing** is a displayed vendor price, sometimes from an indexed page; it is not a checkout quote. An **allowance** covers a specified part or accessory without a confirmed current one-unit price. Shipping, tax, duties, software hosting, and paid printing services are excluded.
 
-Your nRF7002 DK, STM32 Nucleo, DE10-Lite FPGA, wires, soldering tools, and existing breakout boards are already owned. No replacement development kit is included. All three priced builds reuse the Nordic DK; the Nucleo and FPGA are not required for those configurations. The [DE10-Lite alternative](design.md#using-the-existing-de10-lite-fpga) is a separate development direction, with different camera and display requirements.
+Your nRF7002 DK, STM32 Nucleo, DE10-Lite FPGA, 64 GB SD card, power bank, wall charger, wires, soldering tools, and breakout boards are already owned. Confirm the card fits microSD sockets and the bank supplies the required 5 V current; neither compatibility nor low-load operation is established yet. No replacement development kit is included. All three priced builds reuse the Nordic DK; the Nucleo and FPGA are not required for those configurations. The [DE10-Lite alternative](design.md#using-the-existing-de10-lite-fpga) is a separate development direction, with different camera and display requirements.
 
 ## A Budget camera
 
-**$155 parts budget.** This is an 8 MP camera with local filters and a screen suitable for composition and reviewing a captured photo. SPI limits screen refresh; include a zoom view for checking focus. Do not expect a phone-like viewfinder.
+**$99 parts budget.** This is an 8 MP camera with local filters and a screen suitable for composition and reviewing a captured photo. SPI limits screen refresh; include a zoom view for checking focus. Do not expect a phone-like viewfinder.
 
 | Part and purchase reference | Qty | Budget | Price evidence and selection |
 | --- | ---: | ---: | --- |
 | [Raspberry Pi Zero 2 W](https://www.pishop.us/product/raspberry-pi-zero-2-w/) | 1 | $25 | Listing $17.25; stock limited. Reserve $25. Buy **Zero 2 W**, not Zero W or Pico W. |
 | [Waveshare IMX219 camera series](https://www.waveshare.com/product/raspberry-pi/boards-kits/imx219-160-camera.htm) | 1 | $20 | Family listing $13.99–25.99; allowance for **IMX219-77, normal color**, not 77IR. Lens included; confirm selected-variant price. |
 | [Waveshare 3.5 inch RPi LCD G](https://www.waveshare.com/product/raspberry-pi/displays/3.5inch-rpi-lcd-g.htm) | 1 | $20 | Listing $15.99, **out of stock**. IPS ST7796S, 320 × 480 rotated to landscape. Reserve $20. |
-| 32 GB reputable Class 10 microSD, e.g. SanDisk Ultra | 1 | $10 | Allowance; OS, originals, processed images, and queue share this card. |
-| [UGREEN 10000 mAh power bank, SKU 25208](https://us.ugreen.com/products/ugreen-magnetic-wireless-power-bank-10000mah-20w-bf) | 1 | $36 | Listing $35.99. Use its **wired 5 V / 3 A output**; wireless charging is irrelevant. |
+| Existing 64 GB SD card | 1 | $0 | Already owned; confirm microSD form factor and filesystem. Do not erase existing data during planning. |
+| Existing power bank | 1 | $0 | Already owned; model, output rating, capacity, and low-load cutoff behavior to be checked. |
 | [Pi Zero camera adapter ribbon](https://www.adafruit.com/product/5211) | 1 | $4 | Listing $3.95. 22-pin 0.5 mm to 15-pin 1 mm; ordinary camera ribbon alone will not fit Zero. |
 | Micro-USB OTG host adapter to USB-A female | 1 | $5 | Allowance, for connecting the Nordic DK to the Pi's data USB port. |
 | USB power and data cable set | 1 set | $8 | Allowance: bank USB-C to Pi micro-USB power; USB-A to the DK's connector, data capable. |
 | GPIO header and shutter/menu buttons | 1 set | $5 | Allowance; DK's existing buttons can be used during bring-up. |
 | Enclosure material, standoffs, lens protection | 1 set | $12 | Allowance for a simple prototype; not a custom commercial case. |
-| Compatible USB wall charger for power bank | 1 | $10 | Allowance; omit if already owned. |
+| Existing wall charger | 1 | $0 | Already owned; confirm compatibility with the power bank. |
 | Existing nRF7002 DK | 1 | $0 | USB virtual serial control, BLE work, and subsequent Nordic Wi-Fi experiments. |
-| **Total** | | **$155** | |
+| **Total** | | **$99** | |
 
 Use the display's supplied cable connection to Pi GPIO rather than assuming its pogo pins mechanically fit the Zero. The [manufacturer wiki](https://www.waveshare.com/wiki/3.5inch_RPi_LCD_%28G%29) specifies 5 V power, 3.3 V logic, SPI wiring, and Raspberry Pi driver setup. Connect this screen to the Pi, not directly to the Nordic's 1.8 V pins.
 
-If the G display remains unavailable, the [3.5 inch HDMI IPS screen](https://www.waveshare.com/3.5inch-HDMI-LCD.htm) is a documented substitute: reserve $36 plus $8 for a mini-HDMI cable. That raises A to **$179**. Touch is SPI on this substitute; display video uses HDMI.
+If the G display remains unavailable, the [3.5 inch HDMI IPS screen](https://www.waveshare.com/3.5inch-HDMI-LCD.htm) is a documented substitute: reserve $36 plus $8 for a mini-HDMI cable. That raises A to **$123**. Touch is SPI on this substitute; display video uses HDMI.
 
 ## B Recommended portable prototype
 
-**$206 parts budget.** Retains the small Zero 2 W but upgrades the parts that most affect everyday use: autofocus and a clearer display. The [Camera Module 3](https://www.raspberrypi.com/products/camera-module-3/) has a 12 MP IMX708 sensor and an integrated autofocus lens. Select standard visible-light, 75° diagonal FoV. The separate $15 sensor assembly is not a complete plug-in camera board.
+**$150 parts budget.** Retains the small Zero 2 W but upgrades the parts that most affect everyday use: autofocus and a clearer display. The [Camera Module 3](https://www.raspberrypi.com/products/camera-module-3/) has a 12 MP IMX708 sensor and an integrated autofocus lens. Select standard visible-light, 75° diagonal FoV. The separate $15 sensor assembly is not a complete plug-in camera board.
 
 | Part and purchase reference | Qty | Budget | Price evidence and selection |
 | --- | ---: | ---: | --- |
 | [Raspberry Pi Zero 2 W](https://www.pishop.us/product/raspberry-pi-zero-2-w/) | 1 | $25 | Listing $17.25, availability constraint as above. |
 | [Camera Module 3 Standard](https://www.adafruit.com/product/5657) | 1 | $30 | Listing $29.25, shown in stock. Lens included. **Not NoIR**. |
 | [Waveshare 3.5 inch 480 × 800 LCD](https://www.waveshare.com/3.5inch-480x800-LCD.htm) | 1 | $45 | Listing $44.99. IPS, HDMI, USB capacitive touch. Rotate to 800 × 480. |
-| 32 GB reputable Class 10 microSD | 1 | $10 | Allowance. |
-| [UGREEN 10000 mAh bank, SKU 25208](https://us.ugreen.com/products/ugreen-magnetic-wireless-power-bank-10000mah-20w-bf) | 1 | $36 | Listing $35.99; 5 V / 3 A wired output. |
+| Existing 64 GB SD card | 1 | $0 | Already owned; confirm microSD form factor and filesystem. |
+| Existing power bank | 1 | $0 | Already owned; model, output rating, capacity, and low-load cutoff behavior to be checked. |
 | [Pi Zero camera adapter ribbon](https://www.adafruit.com/product/5211) | 1 | $4 | Listing $3.95. |
 | Mini-HDMI to full-size HDMI cable | 1 | $8 | Allowance; Zero uses **mini**, not micro HDMI. |
 | Micro-USB OTG adapter plus small USB 2 hub | 1 set | $10 | Allowance; shares the data port between screen touch and Nordic DK. |
 | USB power and data cable set | 1 set | $8 | Allowance; Pi power, screen USB-C, and DK USB. Subtract bundled cables when ordering. |
 | GPIO header and shutter/menu buttons | 1 set | $5 | Allowance. |
 | Enclosure material and standoffs | 1 set | $15 | Allowance for prototype fabrication. |
-| Compatible USB wall charger for bank | 1 | $10 | Allowance; omit if owned. |
+| Existing wall charger | 1 | $0 | Already owned; confirm compatibility with the power bank. |
 | Existing nRF7002 DK | 1 | $0 | Controller and radio development platform. |
-| **Total** | | **$206** | |
+| **Total** | | **$150** | |
 
 Keep full-resolution still capture separate from the lower-resolution live preview. The Zero's 512 MB RAM is adequate for a deliberately bounded pipeline, but simultaneous full-resolution floating-point image copies can exhaust it. Preview refresh and shutter-to-ready time need measurement. Camera Module 3's sensor HDR output is at most 3 MP, so use normal still mode for the requirement of at least 4 MP.
 
 ## C Optics and processing prototype
 
-**$333 parts budget.** A larger handheld development build, with more CPU/RAM and a lens you can replace. The HQ camera has no autofocus; this is useful for experimenting with optics and deliberate photography, while B is easier for quick snapshots.
+**$323 parts budget.** A larger handheld development build, with more CPU/RAM and a lens you can replace. The HQ camera has no autofocus; this is useful for experimenting with optics and deliberate photography, while B is easier for quick snapshots.
 
 | Part and purchase reference | Qty | Budget | Price evidence and selection |
 | --- | ---: | ---: | --- |
@@ -61,7 +61,7 @@ Keep full-resolution still capture separate from the lower-resolution live previ
 | [Raspberry Pi HQ Camera M12](https://www.pishop.us/product/raspberry-pi-hq-camera-m12/) | 1 | $50 | Listing $50, shown in stock. 12.3 MP IMX477. Select **M12 mount**. |
 | [8 mm 12 MP M12 portrait lens](https://www.pishop.us/product/8mm-12mp-portrait-lens-for-raspberry-pi-hq-camera-m12/) | 1 | $31 | Listing $30.95. Manual focus; included separately because camera alone has no lens. |
 | [Waveshare 4 inch HDMI LCD C](https://www.waveshare.com/4inch-HDMI-LCD-C.htm) | 1 | $67 | Listing $66.99. **Square** 720 × 720 IPS, USB touch; not the round 720 × 720 model. |
-| 32 GB reputable Class 10 microSD | 1 | $10 | Allowance. |
+| Existing 64 GB SD card | 1 | $0 | Already owned; confirm microSD form factor and filesystem. |
 | [Waveshare UPS HAT B](https://www.waveshare.com/product/ups-hat-b.htm) | 1 | $23 | Listing $22.99. 5 V regulator up to 5 A; battery holders and protection onboard. |
 | [Samsung 30Q flat-top 18650 cells](https://www.18650batterystore.com/collections/samsung-18650-batteries/products/samsung-30q) | 2 | $14 | Listing $6.99 each. Matched new cells; 65 mm length fits the stated under-67 mm holder requirement. |
 | Matching 8.4 V charger for UPS HAT B | 1 | $10 | Allowance for correct vendor charger option; subtract if included in selected US bundle. |
@@ -73,7 +73,9 @@ Keep full-resolution still capture separate from the lower-resolution live previ
 | Enclosure material, spacers, lens cap | 1 set | $20 | Allowance for a ventilated prototype. |
 | Pi 4 heatsink | 1 | $6 | Allowance; allow airflow around processor. |
 | Existing nRF7002 DK | 1 | $0 | Controller and radio development platform. |
-| **Total** | | **$333** | |
+| **Total** | | **$323** | |
+
+C keeps a $47 allowance for its distinct UPS, cells, and matched 8.4 V charger; an ordinary USB wall charger is not a substitute for that charger. If the owned bank can supply the complete Pi 4, screen, and DK load through an appropriate power arrangement, omitting that subsystem would reduce C to $276. Do not buy it until the power architecture is settled.
 
 Use an M12 lens with the M12 camera. A C/CS lens will not screw into it. The 8 mm lens gives a tighter view than B's standard camera; do not assume a reseller's lens FoV, measured on another sensor, is the resulting FoV on IMX477. The [HQ camera specification](https://www.raspberrypi.com/products/raspberry-pi-high-quality-camera/) gives the actual sensor dimensions and mount choices.
 
@@ -89,7 +91,7 @@ The [UPS HAT B documentation](https://www.waveshare.com/wiki/UPS_HAT_%28B%29) de
 | [Waveshare SPI screen G](https://www.waveshare.com/product/raspberry-pi/displays/3.5inch-rpi-lcd-g.htm) | $15.99 advertised, out of stock. | Wait or use the explicit HDMI substitute above. |
 | [PiShop current boards](https://www.pishop.us/product-category/raspberry-pi/raspberry-pi-boards/current-pi-boards/) | Pi 4 2 GB listed at $67.50; price varies between cached product views. | Reserve $68 and confirm stock and selected RAM at checkout. |
 
-If Zero stock prevents starting B, substitute the Pi 4, use the camera's included 15-pin ribbon, switch to a micro-HDMI cable, use C's power arrangement, add a heatsink, and remove the Zero OTG hub. Retaining B's enclosure and control allowance, **B becomes $257** before shipping and tax. This is the practical larger substitute; it preserves autofocus and the 800 × 480 display.
+If Zero stock prevents starting B, substitute the Pi 4, use the camera's included 15-pin ribbon, switch to a micro-HDMI cable, use C's power arrangement, add a heatsink, and remove the Zero OTG hub. Retaining B's enclosure and control allowance, **B becomes $247** before shipping and tax. This is the practical larger substitute; it preserves autofocus and the 800 × 480 display.
 
 Several Waveshare pages refused direct fetching; their indexed listings and accessible vendor documentation supplied the listed prices and specifications. All figures remain order-time checks, particularly variant selectors and stock. Generic cables, cards, and enclosure materials are allowances rather than researched supplier quotes. Buy genuine storage and batteries; a cheap connector or button is easier to substitute than an undocumented camera module.
 
