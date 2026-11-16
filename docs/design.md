@@ -1,6 +1,6 @@
 # Linux camera reference design and shared feature plan
 
-**Architecture update, November 15, 2026:** quick wake, low-power sleep, and custom PCB integration now take priority. Start with the [Nordic camera experiment](low-power-architecture.md) and its [current $87 parts list](nordic-parts-list.md). This document retains the original Linux implementation as an alternative, plus shared filter/publishing requirements and the FPGA assessment. It does not establish that a Pi meets the new power or startup goals.
+**Architecture update, November 15, 2026:** quick wake, low-power sleep, and custom PCB integration now take priority. Start with the [Nordic camera experiment](low-power-architecture.md) and its [current $121 parts list](nordic-parts-list.md). This document retains the original Linux implementation as an alternative, plus shared filter/publishing requirements and the FPGA assessment. It does not establish that a Pi meets the new power or startup goals.
 
 ## Processor roles
 
