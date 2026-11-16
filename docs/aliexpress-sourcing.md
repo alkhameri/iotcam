@@ -1,0 +1,40 @@
+# AliExpress sourcing review
+
+Checked November 15, 2026, Pacific time (November 16 UTC), against the current **Nordic/no-Pi** BOM. AliExpress is cheaper for the adapter PCBs and USB-C input board among the listings checked. Those substitutions reduce the parts allowance **from $91 to $87**, before shipping/tax. If the specified adapters, passives and cables are owned, the remaining allowance is **$71**. The main [BOM](../bom.csv) and [shopping list](nordic-parts-list.md) include these substitutions.
+
+Prices below are USD observations from unsigned-in US product pages, not completed checkout quotes. Shipping was shown for the browser's destination, not a verified delivery address. Crossed-out reference prices are not verified returning-customer prices. Welcome offers, coins, bulk discounts and cart coupons are excluded from the budget calculation. Do not add every $1.09 welcome offer together to estimate an order. Existing supplier prices are the earlier indexed prices/allowances, not newly checked delivered totals. No orders were placed.
+
+## Selected AliExpress purchases
+
+| Part / direct listing | Exact selection and quantity | Observed pricing | Decision |
+| --- | --- | --- | --- |
+| [SOP14 / TSSOP14 adapter PCBs](https://www.aliexpress.us/item/3256804594100167.html) | One **10-board lot**, dual 0.65/1.27 mm pitch; use three boards' **0.65 mm** sides | $1.09 welcome offer; $1.68 crossed reference; free shipping displayed | Reserve **$2**, replacing the $5 adapter allowance. Product photo shows the 14-pin footprint and pitch markings. Headers are separate. Skip entirely if three suitable adapters are already owned. |
+| [USB-C input breakout](https://www.aliexpress.us/item/3256806808082811.html) | **blue 1pcs**, one board, with two 5.1 kΩ CC pull-downs | After selecting one board: $1.09 welcome offer; $1.59 crossed reference; free shipping displayed | Reserve **$2**, replacing the $3 Adafruit allowance. Photo shows two resistors marked 512, VBUS and GND. Check CC1/GND and CC2/GND resistance before use. The page initially selected **blue 6pcs**, so reselect the quantity. |
+
+These are listing/photo checks, not physical measurements. USB-C VBUS feeds the selected 3.3 V buck converter; it must not feed the Nordic's 1.8 V rail. No firmware pin allocation changes are needed for these two substitutions. Adafruit [1210](https://www.adafruit.com/product/1210) and [4090](https://www.adafruit.com/product/4090) remain fallbacks, adding $3 and $1 respectively to the allowance if AliExpress checkout pricing or availability changes.
+
+## Remaining parts and cheaper candidates
+
+| Part / AliExpress listing | Selected variant or evidence | Observed price and shipping | Recommendation |
+| --- | --- | --- | --- |
+| [Arducam Mega 5 MP autofocus SPI](https://www.aliexpress.us/item/3256811971973052.html) | **5MP SPI Camera**; third-party reseller, not verified as the exact B040101 revision | $96.89; free shipping displayed | Keep [Arducam direct](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html), previously indexed at **$34.99**. No cheaper equivalent was found in the searches checked. |
+| [Waveshare 3.5-inch capacitive SPI LCD](https://www.aliexpress.us/item/3256813312922518.html) | Reseller title matches the product family; exact SKU 29318 / included harness not verified | $33.79; shipping not established | Keep the [Waveshare source](https://www.waveshare.com/product/3.5inch-capacitive-touch-lcd.htm), **$20 allowance**. Compare delivered checkout totals if ordering several items together. |
+| [Generic IPS SPI screen](https://www.aliexpress.us/item/3256805809616969.html) | Explicitly selected **3.5inch IPS No Touch**; ST7796 family advertised | **$8.85 + $9.12 shipping = $17.97** before tax | Plausible cheaper alternative, **not selected yet**. Need the exact board pinout, power/backlight arrangement, usable microSD socket and shared-bus behavior before substituting. Wiring/harness and firmware setup differ from the documented Waveshare board. |
+| Same generic screen, touch version | Explicitly selected **3.5inch IPS Touch** | **$11.29 + $9.12 shipping = $20.41** before tax | Touch adds no value to the initial two-button UI. The $6.55 search headline actually selected **2.8inch IPS No Touch**, not either 3.5-inch variant. |
+| [TXU0304PWR translators](https://www.aliexpress.us/item/3256812070362015.html) | One **2-IC lot**, title specifies TSSOP-14 | **$1.50 + $7.14 shipping = $8.64** before tax | Keep DigiKey in the BOM: previously indexed **2 × $1.05 = $2.10**, plus its order shipping. AliExpress's lower item price does not establish lower delivered cost for two chips. |
+| [TXU0104PWR translators](https://www.aliexpress.us/item/3256808992450373.html) | **10-IC lot**; listing calls the package SOP-14 despite the PWR part number | $1.09 offer, $4.51 crossed reference; free shipping displayed; search identified a new-shopper offer | Only one is needed; DigiKey was **$1.05** for one, plus order shipping. Keep the traceable exact TSSOP-14 part. Resolve the listing's package mismatch before buying this lot. |
+| [Mini360 adjustable buck converter](https://www.aliexpress.us/item/3256812431887335.html) | **1pcs**, advertised 4.75–23 V input / adjustable output | **$0.73 + $5.31 shipping = $6.04** before tax | Cheap bench candidate, not a confirmed replacement for the **$8 fixed 3.3 V AP63203** allowance. Requires a multimeter to set 3.3 V before connection, and checks of startup overshoot, regulation and heating at camera/LCD/SD peak load. Module/controller provenance and final sleep current remain unknown. |
+| [USB-C breakout five-pack](https://www.aliexpress.us/item/3256810178102494.html) | **5PCS**, dual 5.1 kΩ resistors | $1.09 welcome offer; $6.28 crossed reference; free shipping displayed | Unnecessary pack; the one-board selection above has the lower reference price. |
+
+The camera needs a buffered **SPI** interface. Cheap bare OV5640 DVP boards, Pi CSI modules, USB webcams and OV2640 2 MP modules are different purchases; they do not replace the selected 5 MP autofocus SPI camera in the current wiring/software plan. Likewise, the inexpensive Arduino UNO parallel LCD shields and integrated ESP32/display boards found in the searches are not the selected standalone SPI display.
+
+## Passives, headers and cables
+
+Reuse existing stock first. The BOM retains a **$6 allowance** for six 100 nF ceramic capacitors, two 10 µF capacitors rated at least 6.3 V, six 10 kΩ resistors and three 40-pin 2.54 mm male header strips. This is not a verified AliExpress cart total: separately shipped minimum lots can exceed it.
+
+- [100-piece 10 kΩ, 1%, ¼ W resistor lot](https://www.aliexpress.us/item/2251832129615028.html): search card showed $1.09 welcome offer and $0.23 saving; product-page checkout not verified. Only six resistors are needed.
+- [100 nF ceramic capacitor search](https://www.aliexpress.us/w/wholesale-100nf-50v-ceramic-capacitor.html) and [10 µF / 16 V capacitor search](https://www.aliexpress.us/w/wholesale-10uf-16v-capacitor.html): select the actual value, voltage, package and lot quantity; mixed-value headline prices are not quotes for the needed parts. No unverified headline price has reduced the allowance.
+- [2.54 mm header listing](https://www.aliexpress.us/item/3256805995466091.html): its $1.35 headline opened on **1X15Pin (10PCS)** with $5.75 shipping, not the requested three 40-pin strips. Keep/reuse the specified headers or select suitable lengths explicitly; do not assume the title's 40-pin mention is the selected item.
+- USB cables retain their **$8 allowance** until the actual DK connector and bank output connector are confirmed. The DK cable must support data. Reuse owned cables and the Waveshare display's included harness; do not buy a new card, bank or charger merely because they appear in search results.
+
+The $87 budget includes only the two selected AliExpress substitutions, not the unverified screen/regulator candidates. All camera performance, local filtering, low-power behavior and the personal-account Instagram adapter still need implementation and testing.

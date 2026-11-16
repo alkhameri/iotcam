@@ -1,6 +1,6 @@
 # Fast wake, capture, upload, and sleep
 
-Decision updated November 15, 2026. This supersedes the original recommendation to start with a Raspberry Pi. The [current Nordic prototype BOM](nordic-parts-list.md) reserves $91 and includes no Pi. The three Linux BOMs remain costed alternatives, not the current shopping recommendation. No firmware, timing, image-quality, or current measurements have been completed.
+Decision updated November 15, 2026. This supersedes the original recommendation to start with a Raspberry Pi. The [current Nordic prototype BOM](nordic-parts-list.md) reserves $87 and includes no Pi. The three Linux BOMs remain costed alternatives, not the current shopping recommendation. No firmware, timing, image-quality, or current measurements have been completed.
 
 ## Current direction
 
@@ -90,7 +90,7 @@ If local processing fails the Nordic benchmarks, a concrete next candidate is **
 
 ## Next purchase and acceptance measurements
 
-Use the [itemized Nordic prototype shopping list](nordic-parts-list.md) and [main CSV](../bom.csv), **$91 reserved before shipping/tax**. They select the Arducam New Mega 5 MP autofocus B040101, Waveshare 3.5inch Capacitive Touch LCD with microSD socket, two TXU0304 and one TXU0104 translator ICs, adapters/passives, and a separate 3.3 V supply. The list includes a proposed pin allocation checked against Nordic board definitions. Reuse owned storage and power where compatible. No Pi, HDMI display, CSI ribbon or separate SD breakout is required. This is an orderable experiment kit; the complete camera firmware, final portable battery circuit and performance remain to be validated.
+Use the [itemized Nordic prototype shopping list](nordic-parts-list.md) and [main CSV](../bom.csv), **$87 reserved before shipping/tax**. They select the Arducam New Mega 5 MP autofocus B040101, Waveshare 3.5inch Capacitive Touch LCD with microSD socket, two TXU0304 and one TXU0104 translator ICs, adapters/passives, and a separate 3.3 V supply. The list includes a proposed pin allocation checked against Nordic board definitions. Reuse owned storage and power where compatible. No Pi, HDMI display, CSI ribbon or separate SD breakout is required. This is an orderable experiment kit; the complete camera firmware, final portable battery circuit and performance remain to be validated.
 
 Record these results before selecting the final processor or laying out a PCB:
 
