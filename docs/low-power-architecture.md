@@ -1,6 +1,6 @@
 # Fast wake, capture, upload, and sleep
 
-Decision updated November 15, 2026; inventory/cart updated November 16. This supersedes the original recommendation to start with a Raspberry Pi. The [current Nordic prototype BOM](nordic-parts-list.md) reserves $41 in remaining purchases after the Mega camera purchase and includes no Pi. The three Linux BOMs remain costed alternatives, not the current shopping recommendation. No firmware, timing, image-quality, or current measurements have been completed.
+Decision updated November 15, 2026; inventory/cart/regulator updated November 16. This supersedes the original recommendation to start with a Raspberry Pi. The [current Nordic prototype BOM](nordic-parts-list.md) reserves $39 in remaining purchases after the Mega camera purchase and [fixed-buck substitution](power-options.md), and includes no Pi. The three Linux BOMs remain costed alternatives, not the current shopping recommendation. No firmware, timing, image-quality, or current measurements have been completed.
 
 ## Current direction
 
@@ -82,7 +82,7 @@ The stock Nordic DK GPIO is 1.8 V. Confirm camera, display, and SD logic levels,
 
 ## Other owned hardware and fallback
 
-The owner also has an **OV2640 camera on a flat ribbon cable**. The supplied sensor datasheet specifies 1600 × 1200 usable images and parallel video output, with SCCB register control and JPEG support. It is useful for a separate capture experiment with a compatible host, but does not meet the 4 MP requirement or directly replace the selected SPI module. The Mega is now purchased; keep the planned 5 MP camera and $41 remaining-parts allowance; see the [module assessment](owned-ov2640.md) before selecting an adapter or wiring it to either owned board.
+The owner also has an **OV2640 camera on a flat ribbon cable**. The supplied sensor datasheet specifies 1600 × 1200 usable images and parallel video output, with SCCB register control and JPEG support. It is useful for a separate capture experiment with a compatible host, but does not meet the 4 MP requirement or directly replace the selected SPI module. The Mega is now purchased; keep the planned 5 MP camera and $39 remaining-parts allowance; see the [module assessment](owned-ov2640.md) before selecting an adapter or wiring it to either owned board.
 
 The owner reported “stm nucleo c032c6 nd.” The likely match is [NUCLEO-C031C6](https://www.st.com/en/evaluation-tools/nucleo-c031c6.html), but the exact marking remains unconfirmed. If so, its [STM32C031C6](https://www.st.com/en/microcontrollers-microprocessors/stm32c031c6.html) is a 48 MHz Cortex-M0+ with 32 KB flash and 12 KB SRAM. It is useful for simple control experiments, not an upgrade over nRF5340 for this imaging workload. An STM32H7 would be a different, unowned board.
 
@@ -92,7 +92,7 @@ The owner explicitly confirmed the ESP32-S3 in the cart is **an optional backup,
 
 ## Next purchase and acceptance measurements
 
-Use the [itemized Nordic prototype shopping list](nordic-parts-list.md) and [main CSV](../bom.csv), **$41 remaining before shipping/tax**, excluding the optional ESP32 backup. The owner has purchased the Mega; confirm it matches the planned Arducam New Mega 5 MP autofocus B040101. The remaining list selects the iPistBit MSP3525 3.5-inch IPS no-touch LCD with microSD socket, two TXU0304 and one TXU0104 translator ICs, adapters/passives, and a separate 3.3 V supply. The display uses 5 V VCC from the USB-C input, while the camera and translator B sides use regulated 3.3 V. The display item allowance is $9; its observed $9.12 shipping is extra. See the [display comparison](display-options.md). The list includes a proposed pin allocation checked against Nordic board definitions. Reuse owned storage and power where compatible. No Pi, HDMI display, CSI ribbon or separate SD breakout is required. This is an orderable experiment kit; the complete camera firmware, final portable battery circuit and performance remain to be validated.
+Use the [itemized Nordic prototype shopping list](nordic-parts-list.md) and [main CSV](../bom.csv), **$39 remaining before shipping/tax**, excluding the optional ESP32 backup. The owner has purchased the Mega; confirm it matches the planned Arducam New Mega 5 MP autofocus B040101. The remaining list selects the iPistBit MSP3525 3.5-inch IPS no-touch LCD with microSD socket, two TXU0304 and one TXU0104 translator ICs, adapters/passives, and a separate 3.3 V supply. The display uses 5 V VCC from the USB-C input, while the camera and translator B sides use regulated 3.3 V. The display item allowance is $9; its observed $9.12 shipping is extra. See the [display comparison](display-options.md). The list includes a proposed pin allocation checked against Nordic board definitions. Reuse owned storage and power where compatible. No Pi, HDMI display, CSI ribbon or separate SD breakout is required. This is an orderable experiment kit; the complete camera firmware, final portable battery circuit and performance remain to be validated.
 
 Record these results before selecting the final processor or laying out a PCB:
 

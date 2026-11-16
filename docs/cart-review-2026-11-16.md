@@ -41,12 +41,12 @@ The USB-C boards are advertised with two CC pull-down resistors; verify each CC 
 These are absent from the screenshot; confirm whether already ordered elsewhere or in existing supplies:
 
 - **2 × TXU0304PWR and 1 × TXU0104PWR**. Empty adapter PCBs do not contain these ICs.
-- **1 × 3.3 V regulator breakout**, currently SparkFun AP63203 COM-18356.
+- **1 × [MP1584EN assembled buck, Black 3.3V](https://www.aliexpress.us/item/3256811841882528.html)**. The later November 16 [power review](power-options.md) replaces the SparkFun option and reduces this allowance from $8 to $6. Not present in the supplied screenshot.
 - The specified bypass/bulk capacitors, pull resistors and 2.54 mm headers; reuse matching stock.
 - Suitable USB data/power cables and short jumper wires, if not already available. The owned storage must be microSD to fit the display socket.
 
 ## Purchased camera and remaining budget
 
-The main [BOM](../bom.csv) now credits the Mega at **$0 remaining spend**, removing its previous $35 purchase allowance: **$41 remaining parts**, or **$25** if adapters, passives and cables are already covered. Actual paid camera cost is unknown, not zero. The planned camera is 5 MP autofocus B040101; the owner's “Arducam Mega” confirmation establishes purchase, not the exact model. Verify its label before firmware bring-up and do not order it again.
+The main [BOM](../bom.csv) now credits the Mega at **$0 remaining spend**, removing its previous $35 purchase allowance. The later fixed-buck substitution removes another $2, leaving **$39 remaining parts**, or **$23** if adapters, passives and cables are already covered. Actual paid camera cost is unknown, not zero. The planned camera is 5 MP autofocus B040101; the owner's “Arducam Mega” confirmation establishes purchase, not the exact model. Verify its label before firmware bring-up and do not order it again.
 
-Those base allowances exclude shipping/tax, the optional backup ESP32, the button module, and the cart's ten-pack USB-C upgrade over the one-board $2 allowance. With the cart unchanged, adding the missing TI/regulator/passive/cable allowances ($6 + $8 + $6 + $8) to its visible $38.63 gives **$66.63 before tax, other supplier shipping and any owned-supply deductions**. This is an estimate for finishing the shown cart's shopping plan, not an order total or a validated complete-camera cost.
+Those base allowances exclude shipping/tax, the optional backup ESP32, the button module, and the cart's ten-pack USB-C upgrade over the one-board $2 allowance. With the cart unchanged, adding the missing TI/regulator/passive/cable allowances ($6 + $6 + $6 + $8) to its visible $38.63 gives **$64.63 before tax, other supplier shipping and any owned-supply deductions**. This is an estimate for finishing the shown cart's shopping plan, not an order total or a validated complete-camera cost.
