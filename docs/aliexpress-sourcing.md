@@ -1,21 +1,19 @@
 # AliExpress sourcing review
 
-**Assembly update:** the current [Nordic BOM](../bom.csv) is now **$121**, using [assembled translators](assembled-translators.md). The adapter pack and bare translator IC comparisons below describe the earlier hand-soldered option and are no longer purchases for the current build. The USB-C source remains selected.
-
-Checked November 15, 2026, Pacific time (November 16 UTC), against the then-current **Nordic/no-Pi** BOM. AliExpress is cheaper for the adapter PCBs and USB-C input board among the listings checked. Those substitutions reduce the parts allowance **from $91 to $87**, before shipping/tax. If the specified adapters, passives and cables are owned, the remaining allowance is **$71**. That was the hand-soldered BOM at this review; use the current [shopping list](nordic-parts-list.md) for the assembled version.
+Checked November 15, 2026, Pacific time (November 16 UTC), against the current **Nordic/no-Pi** BOM. AliExpress is cheaper for the adapter PCBs and USB-C input board among the listings checked. Those substitutions reduce the parts allowance **from $91 to $87**, before shipping/tax. If the specified adapters, passives and cables are owned, the remaining allowance is **$71**. The main [BOM](../bom.csv) and [shopping list](nordic-parts-list.md) include these substitutions.
 
 Prices below are USD observations from unsigned-in US product pages, not completed checkout quotes. Shipping was shown for the browser's destination, not a verified delivery address. Crossed-out reference prices are not verified returning-customer prices. Welcome offers, coins, bulk discounts and cart coupons are excluded from the budget calculation. Do not add every $1.09 welcome offer together to estimate an order. Existing supplier prices are the earlier indexed prices/allowances, not newly checked delivered totals. No orders were placed.
 
-## AliExpress selections in the earlier hand-soldered BOM
+## Selected AliExpress purchases
 
 | Part / direct listing | Exact selection and quantity | Observed pricing | Decision |
 | --- | --- | --- | --- |
 | [SOP14 / TSSOP14 adapter PCBs](https://www.aliexpress.us/item/3256804594100167.html) | One **10-board lot**, dual 0.65/1.27 mm pitch; use three boards' **0.65 mm** sides | $1.09 welcome offer; $1.68 crossed reference; free shipping displayed | Reserve **$2**, replacing the $5 adapter allowance. Product photo shows the 14-pin footprint and pitch markings. Headers are separate. Skip entirely if three suitable adapters are already owned. |
 | [USB-C input breakout](https://www.aliexpress.us/item/3256806808082811.html) | **blue 1pcs**, one board, with two 5.1 kΩ CC pull-downs | After selecting one board: $1.09 welcome offer; $1.59 crossed reference; free shipping displayed | Reserve **$2**, replacing the $3 Adafruit allowance. Photo shows two resistors marked 512, VBUS and GND. Check CC1/GND and CC2/GND resistance before use. The page initially selected **blue 6pcs**, so reselect the quantity. |
 
-The adapter entry is now superseded; the USB-C entry remains current. These are listing/photo checks, not physical measurements. USB-C VBUS feeds the selected 3.3 V buck converter; it must not feed the Nordic's 1.8 V rail. No firmware pin allocation changes are needed for these two substitutions. For that earlier version, Adafruit [1210](https://www.adafruit.com/product/1210) and [4090](https://www.adafruit.com/product/4090) were fallbacks adding $3 and $1 respectively. Only the USB-C fallback remains relevant to the assembled version.
+These are listing/photo checks, not physical measurements. USB-C VBUS feeds the selected 3.3 V buck converter; it must not feed the Nordic's 1.8 V rail. No firmware pin allocation changes are needed for these two substitutions. Adafruit [1210](https://www.adafruit.com/product/1210) and [4090](https://www.adafruit.com/product/4090) remain fallbacks, adding $3 and $1 respectively to the allowance if AliExpress checkout pricing or availability changes.
 
-## Other listings checked for the hand-soldered version
+## Remaining parts and cheaper candidates
 
 | Part / AliExpress listing | Selected variant or evidence | Observed price and shipping | Recommendation |
 | --- | --- | --- | --- |
@@ -32,11 +30,11 @@ The camera needs a buffered **SPI** interface. Cheap bare OV5640 DVP boards, Pi 
 
 ## Passives, headers and cables
 
-Reuse existing stock first. The earlier hand-soldered BOM reserved **$6** for six 100 nF ceramic capacitors, two 10 µF capacitors rated at least 6.3 V, six 10 kΩ resistors and three 40-pin 2.54 mm male header strips. Those quantities are superseded by the [current accessory list](nordic-parts-list.md). Neither allowance is a verified AliExpress cart total: separately shipped minimum lots can exceed it.
+Reuse existing stock first. The BOM retains a **$6 allowance** for six 100 nF ceramic capacitors, two 10 µF capacitors rated at least 6.3 V, six 10 kΩ resistors and three 40-pin 2.54 mm male header strips. This is not a verified AliExpress cart total: separately shipped minimum lots can exceed it.
 
 - [100-piece 10 kΩ, 1%, ¼ W resistor lot](https://www.aliexpress.us/item/2251832129615028.html): search card showed $1.09 welcome offer and $0.23 saving; product-page checkout not verified. Only six resistors are needed.
 - [100 nF ceramic capacitor search](https://www.aliexpress.us/w/wholesale-100nf-50v-ceramic-capacitor.html) and [10 µF / 16 V capacitor search](https://www.aliexpress.us/w/wholesale-10uf-16v-capacitor.html): select the actual value, voltage, package and lot quantity; mixed-value headline prices are not quotes for the needed parts. No unverified headline price has reduced the allowance.
 - [2.54 mm header listing](https://www.aliexpress.us/item/3256805995466091.html): its $1.35 headline opened on **1X15Pin (10PCS)** with $5.75 shipping, not the requested three 40-pin strips. Keep/reuse the specified headers or select suitable lengths explicitly; do not assume the title's 40-pin mention is the selected item.
 - USB cables retain their **$8 allowance** until the actual DK connector and bank output connector are confirmed. The DK cable must support data. Reuse owned cables and the Waveshare display's included harness; do not buy a new card, bank or charger merely because they appear in search results.
 
-The historical $87 budget included only the two AliExpress substitutions, not the unverified screen/regulator candidates. It has been superseded by the $121 assembled-translator BOM. All camera performance, local filtering, low-power behavior and the personal-account Instagram adapter still need implementation and testing.
+The $87 budget includes only the two selected AliExpress substitutions, not the unverified screen/regulator candidates. All camera performance, local filtering, low-power behavior and the personal-account Instagram adapter still need implementation and testing.

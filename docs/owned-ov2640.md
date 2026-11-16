@@ -16,7 +16,7 @@ Source reviewed: the owner's local `~/Downloads/OV2640_FullDS_V2.2_Awin.pdf`, Om
 
 ## Fit with the Nordic prototype
 
-**Keep the selected 5 MP Arducam Mega and the $121 parts allowance.** The owned OV2640 neither meets the resolution requirement nor connects to the documented SPI camera pins as a substitute. The BOM now includes it as an optional owned item, not a required component.
+**Keep the selected 5 MP Arducam Mega and the $87 parts allowance.** The owned OV2640 neither meets the resolution requirement nor connects to the documented SPI camera pins as a substitute. The BOM now includes it as an optional owned item, not a required component.
 
 This does not mean an OV2640 can never work with a Nordic host. A suitable capture bridge/controller with buffering could present the image over SPI, but selecting or building one is additional work and hardware. A passive ribbon-to-header adapter alone does not perform that conversion. The existing translator allocation is designed for the selected SPI camera, not all the parallel data, timing and SCCB signals of this module.
 

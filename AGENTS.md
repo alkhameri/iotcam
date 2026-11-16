@@ -22,13 +22,13 @@ The owner wants every completed project change committed and pushed as it is add
 
 ## Existing hardware and constraints
 
-- The owner dislikes fine-pitch soldering. Prefer populated modules; the current BOM uses two assembled Digilent Pmod LVLSHFT 410-320 boards, not bare TXU chips or empty TSSOP adapters. The channel/direction and reset-bias plan is in `docs/assembled-translators.md`. These boards have no common OE: P1.03/D15 is now spare. Ordinary power-board header soldering may still be needed.
+- The owner dislikes fine-pitch soldering but explicitly declined the $21-each assembled translator boards. The current choice is two TXU0304PWR and one TXU0104PWR on three inexpensive TSSOP-14, 0.65 mm-pitch adapters. Reuse matching owned adapters. Do not substitute costly assembled modules without a new request. The proposed common OE remains P1.03/D15 with a 10 kΩ pull-down.
 
 - Already owned: nRF7002 DK, an STM32 Nucleo (owner reports C032C6; exact marking to confirm), DE10-Lite FPGA, OV2640 camera on a flat ribbon cable, 64 GB SD card, power bank, wall charger, and prototyping tools.
 - The owned OV2640 is a roughly 2 MP parallel-output sensor module, not a confirmed SPI/FIFO carrier. It does not meet the retained 4 MP minimum or replace the selected Arducam Mega in the current BOM. Its ribbon pinout, power circuitry and connector remain unidentified; see `docs/owned-ov2640.md`. Do not infer SPI or Pi CSI compatibility from the sensor name or ribbon cable.
 - The Instagram account must remain personal. Do not silently assume professional-account APIs satisfy the requirement.
 - Quick shutter wake, capture/upload/sleep, low standby power, and eventual custom PCB integration are priorities. The current direction is a Nordic plus buffered 5 MP SPI camera experiment, subject to local-filter and preview benchmarks. The three Pi BOMs are reference alternatives.
-- The Nordic handheld BOM includes no Pi; an existing computer or separate server hosts the experimental Instagram adapter. The $121 bench kit is not a validated full-feature camera or final battery/PCB BOM. Preserve 1.8 V to 3.3 V translation and avoid GPIO P1.10/D8, reserved for the radio switch in the reviewed board definition.
+- The Nordic handheld BOM includes no Pi; an existing computer or separate server hosts the experimental Instagram adapter. The $87 bench kit is not a validated full-feature camera or final battery/PCB BOM. Preserve 1.8 V to 3.3 V translation and avoid GPIO P1.10/D8, reserved for the radio switch in the reviewed board definition.
 - A full RGB frame exceeding MCU RAM does not establish that JPEG capture or streaming processing is impossible. Keep capture, filtering, preview, and upload feasibility distinct.
 - The Nucleo report likely means NUCLEO-C031C6, but do not record that as confirmed. The owned bank's electrical ratings/low-load behavior and SD card form factor remain unverified.
 - The DE10-Lite remains an available development option, not the selected portable architecture. Distinguish modules retained on a custom PCB from circuits fully integrated at chip level.

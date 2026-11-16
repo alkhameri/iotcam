@@ -1,6 +1,6 @@
 # Fast wake, capture, upload, and sleep
 
-Decision updated November 15, 2026. This supersedes the original recommendation to start with a Raspberry Pi. The [current Nordic prototype BOM](nordic-parts-list.md) reserves $121 and includes no Pi. The three Linux BOMs remain costed alternatives, not the current shopping recommendation. No firmware, timing, image-quality, or current measurements have been completed.
+Decision updated November 15, 2026. This supersedes the original recommendation to start with a Raspberry Pi. The [current Nordic prototype BOM](nordic-parts-list.md) reserves $87 and includes no Pi. The three Linux BOMs remain costed alternatives, not the current shopping recommendation. No firmware, timing, image-quality, or current measurements have been completed.
 
 ## Current direction
 
@@ -73,7 +73,6 @@ Yes, but distinguish a custom carrier using modules from a board integrating the
 | Raspberry Pi | Compute Module on a custom carrier | The module retains processor/RAM and optional eMMC/radios. It is not equivalent to placing a readily documented bare Nordic MCU on the board. |
 | Smart SPI camera | Connector for the complete camera/lens/controller module | Bare-sensor integration additionally needs the camera receiver, buffer, ISP/JPEG path. Do not assume the Arduchip hardware/bitstream can be reproduced from the host SDK. |
 | SPI IPS display | Documented panel/controller and FPC connector, with controlled backlight supply | Confirm pinout, controller initialization, available supply rails, and signal voltages. HDMI driver boards are unnecessary for the MCU path. |
-| Assembled Pmod LVLSHFT boards | Translator ICs on the custom PCB with factory assembly | The final design can use the TXU family or another suitable part; revalidate reset states, output isolation and power sequencing. |
 | SD socket on the selected display module | SD socket, supply, decoupling and interface protection/translation as needed | No separate SD breakout is required for the prototype. Confirm the owned card's form factor and filesystem support without erasing it. |
 | Power bank | Battery connector, charging/power-path ICs, regulators, load switches | The owned bank is useful test equipment; its electronics are not the final low-standby power design. |
 
@@ -83,7 +82,7 @@ The stock Nordic DK GPIO is 1.8 V. Confirm camera, display, and SD logic levels,
 
 ## Other owned hardware and fallback
 
-The owner also has an **OV2640 camera on a flat ribbon cable**. The supplied sensor datasheet specifies 1600 × 1200 usable images and parallel video output, with SCCB register control and JPEG support. It is useful for a separate capture experiment with a compatible host, but does not meet the 4 MP requirement or directly replace the selected SPI module. Keep the $35 camera allowance and $121 total; see the [module assessment](owned-ov2640.md) before selecting an adapter or wiring it to either owned board.
+The owner also has an **OV2640 camera on a flat ribbon cable**. The supplied sensor datasheet specifies 1600 × 1200 usable images and parallel video output, with SCCB register control and JPEG support. It is useful for a separate capture experiment with a compatible host, but does not meet the 4 MP requirement or directly replace the selected SPI module. Keep the $35 camera allowance and $87 total; see the [module assessment](owned-ov2640.md) before selecting an adapter or wiring it to either owned board.
 
 The owner reported “stm nucleo c032c6 nd.” The likely match is [NUCLEO-C031C6](https://www.st.com/en/evaluation-tools/nucleo-c031c6.html), but the exact marking remains unconfirmed. If so, its [STM32C031C6](https://www.st.com/en/microcontrollers-microprocessors/stm32c031c6.html) is a 48 MHz Cortex-M0+ with 32 KB flash and 12 KB SRAM. It is useful for simple control experiments, not an upgrade over nRF5340 for this imaging workload. An STM32H7 would be a different, unowned board.
 
@@ -93,7 +92,7 @@ If local processing fails the Nordic benchmarks, a concrete next candidate is **
 
 ## Next purchase and acceptance measurements
 
-Use the [itemized Nordic prototype shopping list](nordic-parts-list.md) and [main CSV](../bom.csv), **$121 reserved before shipping/tax**. They select the Arducam New Mega 5 MP autofocus B040101, Waveshare 3.5inch Capacitive Touch LCD with microSD socket, two assembled Digilent Pmod LVLSHFT boards, through-hole bias/bulk parts and hookup supplies, and a separate 3.3 V supply. The list includes a proposed pin allocation checked against Nordic board definitions. Reuse owned storage and power where compatible. No Pi, HDMI display, CSI ribbon or separate SD breakout is required. This is an orderable experiment kit; the complete camera firmware, final portable battery circuit and performance remain to be validated.
+Use the [itemized Nordic prototype shopping list](nordic-parts-list.md) and [main CSV](../bom.csv), **$87 reserved before shipping/tax**. They select the Arducam New Mega 5 MP autofocus B040101, Waveshare 3.5inch Capacitive Touch LCD with microSD socket, two TXU0304 and one TXU0104 translator ICs, adapters/passives, and a separate 3.3 V supply. The list includes a proposed pin allocation checked against Nordic board definitions. Reuse owned storage and power where compatible. No Pi, HDMI display, CSI ribbon or separate SD breakout is required. This is an orderable experiment kit; the complete camera firmware, final portable battery circuit and performance remain to be validated.
 
 Record these results before selecting the final processor or laying out a PCB:
 
