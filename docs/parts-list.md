@@ -1,6 +1,6 @@
 # Linux reference camera parts list
 
-**November 15 architecture update:** the owner now prioritizes quick wake, low-power sleep, and a future custom PCB. These three Pi builds remain reference alternatives. **The current shopping list is the [$39 remaining Nordic prototype BOM](nordic-parts-list.md)**; its SPI camera/display path is different from these CSI/HDMI configurations. The main [bom.csv](../bom.csv) is now Nordic; this document's three builds are in [bom-pi-reference.csv](../bom-pi-reference.csv). The Linux totals are not the cost of the current Nordic experiment or a final custom PCB.
+**November 23 update:** active hardware is owned ESP32-S3 N16R8, Mega 5 MP and GME12864 OLED, with planned official publishing to Creator. See [setup](esp32-bringup.md) and [bom.csv](../bom.csv). These three Pi builds remain references in [bom-pi-reference.csv](../bom-pi-reference.csv); the former Nordic kit is in [bom-nordic-reference.csv](../bom-nordic-reference.csv). Reference totals do not estimate completion of the ESP32 build.
 
 Prices checked November 14, 2026, in USD; owned inventory updated November 15. **Budget** means the amount reserved in the total, rounded to whole dollars. A **listing** is a displayed vendor price, sometimes from an indexed page; it is not a checkout quote. An **allowance** covers a specified part or accessory without a confirmed current one-unit price. Shipping, tax, duties, software hosting, and paid printing services are excluded.
 

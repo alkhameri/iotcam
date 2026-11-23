@@ -1,5 +1,7 @@
 # AliExpress cart review — November 16, 2026
 
+**November 23 update:** active hardware is now [ESP32-S3 + Mega + GME12864 OLED, with Creator publishing](esp32-bringup.md). Nordic selections and purchasing status below are historical; pending cart items are not assumed owned. See [active BOM](../bom.csv).
+
 The owner supplied a cart screenshot and reported **the Arducam Mega already purchased**. The owner also confirmed **the ESP32-S3 is an optional backup; keep the Nordic build**. Cart items are pending purchases. No purchase receipt, exact Mega SKU, camera price, or direct links for the new ESP32/button/USB-C listings were supplied.
 
 ## Cart as shown
@@ -47,6 +49,6 @@ These are absent from the screenshot; confirm whether already ordered elsewhere 
 
 ## Purchased camera and remaining budget
 
-The main [BOM](../bom.csv) now credits the Mega at **$0 remaining spend**, removing its previous $35 purchase allowance. The later fixed-buck substitution removes another $2, leaving **$39 remaining parts**, or **$23** if adapters, passives and cables are already covered. Actual paid camera cost is unknown, not zero. The planned camera is 5 MP autofocus B040101; the owner's “Arducam Mega” confirmation establishes purchase, not the exact model. Verify its label before firmware bring-up and do not order it again.
+The main [BOM](../bom-nordic-reference.csv) now credits the Mega at **$0 remaining spend**, removing its previous $35 purchase allowance. The later fixed-buck substitution removes another $2, leaving **$39 remaining parts**, or **$23** if adapters, passives and cables are already covered. Actual paid camera cost is unknown, not zero. The planned camera is 5 MP autofocus B040101; the owner's “Arducam Mega” confirmation establishes purchase, not the exact model. Verify its label before firmware bring-up and do not order it again.
 
 Those base allowances exclude shipping/tax, the optional backup ESP32, the button module, and the cart's ten-pack USB-C upgrade over the one-board $2 allowance. With the cart unchanged, adding the missing TI/regulator/passive/cable allowances ($6 + $6 + $6 + $8) to its visible $38.63 gives **$64.63 before tax, other supplier shipping and any owned-supply deductions**. This is an estimate for finishing the shown cart's shopping plan, not an order total or a validated complete-camera cost.

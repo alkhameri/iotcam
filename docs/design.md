@@ -1,10 +1,10 @@
 # Linux camera reference design and shared feature plan
 
-**Architecture update, November 15, 2026:** quick wake, low-power sleep, and custom PCB integration now take priority. Start with the [Nordic camera experiment](low-power-architecture.md) and its [current $39 remaining-parts list](nordic-parts-list.md). This document retains the original Linux implementation as an alternative, plus shared filter/publishing requirements and the FPGA assessment. It does not establish that a Pi meets the new power or startup goals.
+**November 23, 2026 update:** active hardware is ESP32-S3 N16R8 + Mega 5 MP + SSD1306 GME12864 OLED. The owner accepts Creator for official publishing. See [setup](esp32-bringup.md) and [bom.csv](../bom.csv). This document retains Linux/FPGA alternatives and shared requirements; its personal-account adapter is historical.
 
 ## Processor roles
 
-In the Linux alternative, the Pi handles camera, image processing, preview, storage, and the experimental Instagram uploader. The nRF7002 DK runs an nRF Connect SDK application for shutter/menu events, BLE setup, and status. The current MCU experiment instead places capture/control on Nordic and the personal-account uploader on a separate service.
+In the Linux alternative, the Pi handles camera, image processing, preview, storage, and the experimental Instagram uploader. The nRF7002 DK runs an nRF Connect SDK application for shutter/menu events, BLE setup, and status. The active prototype places capture/control on ESP32-S3 and an official publisher on the PC. The OLED cannot meet color-preview requirements; persistent camera storage and filters remain unfinished.
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,13 @@ These are proposed original looks, not reproductions of proprietary Instagram or
 
 Start with a JPEG/sRGB posting profile such as 1080 × 1080 or 1080 × 1350 and show the final framing. These are conservative design choices, not a claim that they are Instagram's only supported sizes. The at-least-4 MP requirement applies to the retained original/master; an intentionally downscaled posting copy can be smaller. Screen review uses the same rendered file, letterboxed rather than stretched, with a 1:1 crop zoom for focus. Cheap IPS panels are useful previews, not calibrated color references.
 
+## Official publishing for the current prototype
+
+The owner agreed November 23 to switch to Creator. Use [Meta and Cloudinary setup](esp32-bringup.md#account-setup-official-publishing-to-your-creator-account): capture -> durable PC queue -> public posting JPEG -> Meta publication. Credentials stay in the backend and originals are preserved. No publication is tested. Queue recovery requirements below still apply, but the private API is not selected.
+
 ## Personal account publishing
+
+**Historical alternative:** personal-account-only was withdrawn November 23. The following preserves the prior experiment; no personal-account login is requested now.
 
 Keep personal-account support as an experimental adapter. [instagrapi's own documentation](https://github.com/subzeroid/instagrapi/blob/master/docs/index.md) describes password/2FA or session login and photo uploads. It is not Meta OAuth, and a successful initial upload does not establish long-term reliability. Session challenges can require the owner to intervene; account restrictions remain possible.
 
@@ -110,8 +116,8 @@ The newly identified owned [OV2640 flat-ribbon camera](owned-ov2640.md) is a pos
 
 ## Nordic only experiment and future PCB
 
-The [Arducam Mega 5 MP autofocus SPI camera](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html) is now the **first experiment candidate at $34.99**, excluded from the three Linux totals. Its [vendor documentation](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/) describes onboard buffering, JPEG output, and an 8 MHz SPI interface. It can enable capture and streamed upload without a full-frame buffer on the MCU. Voltage translation and a driver port still need checking. Arbitrary local full-resolution filters and processed preview remain benchmark requirements, not established capabilities of the complete proposed build.
+The [Arducam Mega 5 MP autofocus SPI camera](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html) was the **November 15 experiment candidate at $34.99**, excluded from the three Linux totals. Its [vendor documentation](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/) describes onboard buffering, JPEG output, and an 8 MHz SPI interface. It can enable capture and streamed upload without a full-frame buffer on the MCU. Voltage translation and a driver port still need checking. Arbitrary local full-resolution filters and processed preview remain benchmark requirements, not established capabilities of the complete proposed build.
 
-For the Linux alternative, a [Compute Module 4](https://www.raspberrypi.com/products/compute-module-4/) carrier with camera/display connectors, charging, buttons, and a Nordic module is a practical transition. The current MCU direction instead starts from Nordic reference circuitry or modules, a smart camera connection, and switched peripheral power. Neither route establishes a completely module-free design. Raw Broadcom processor/DDR routing and Nordic RF circuitry are substantially more involved than an SOP breakout; the nRF5340 itself uses fine-pitch AQFN/WLCSP packages. See the [current PCB migration plan](low-power-architecture.md#can-it-become-our-own-pcb) and [Nordic package information](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/chapters/ordering_info/doc/ordering_info.html).
+For the Linux alternative, a [Compute Module 4](https://www.raspberrypi.com/products/compute-module-4/) carrier with camera/display connectors, charging, buttons, and a Nordic module is a practical transition. The historical Nordic direction instead starts from Nordic reference circuitry or modules, a smart camera connection, and switched peripheral power. Neither route establishes a completely module-free design. Raw Broadcom processor/DDR routing and Nordic RF circuitry are substantially more involved than an SOP breakout; the nRF5340 itself uses fine-pitch AQFN/WLCSP packages. See the [current PCB migration plan](low-power-architecture.md#can-it-become-our-own-pcb) and [Nordic package information](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/chapters/ordering_info/doc/ordering_info.html).
 
 Before final PCB selection, measure photo quality against the actual Kodak model, preview responsiveness, filter latency, upload recovery, maximum current, and battery runtime on the prototype.

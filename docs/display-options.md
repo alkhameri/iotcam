@@ -1,6 +1,8 @@
 # Preview display sourcing and alternatives
 
-Checked November 15, 2026, Pacific time. **Selected: iPistBit MSP3525, “3.5inch IPS No Touch”**, from [IPistBit Official Store](https://www.aliexpress.us/item/3256805809616969.html). The current [shopping list](nordic-parts-list.md) and [BOM](../bom.csv) reserve **$9 for the screen**, replacing the $20 Waveshare allowance. The screen is in the November 16 cart, not confirmed purchased or hardware-tested; the owner has separately purchased the Mega camera.
+**November 23 update:** active hardware is now [ESP32-S3 + Mega + GME12864 OLED, with Creator publishing](esp32-bringup.md). Nordic selections and purchasing status below are historical; pending cart items are not assumed owned. See [active BOM](../bom.csv).
+
+Checked November 15, 2026, Pacific time. **Selected: iPistBit MSP3525, “3.5inch IPS No Touch”**, from [IPistBit Official Store](https://www.aliexpress.us/item/3256805809616969.html). The current [shopping list](nordic-parts-list.md) and [BOM](../bom-nordic-reference.csv) reserve **$9 for the screen**, replacing the $20 Waveshare allowance. The screen is in the November 16 cart, not confirmed purchased or hardware-tested; the owner has separately purchased the Mega camera.
 
 ## Price and exact selection
 

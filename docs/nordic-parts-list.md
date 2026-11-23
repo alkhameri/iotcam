@@ -1,12 +1,14 @@
-# Nordic camera prototype: current shopping list
+# Nordic camera prototype: reference parts list
 
-Reviewed November 15, 2026; camera ownership, cart and regulator updated November 16. **Buy from this list for the current MCU experiment. No Raspberry Pi is used inside this camera.** The main [bom.csv](../bom.csv) now contains these Nordic parts; the old three Pi builds are preserved in [bom-pi-reference.csv](../bom-pi-reference.csv) and the [Linux reference parts list](parts-list.md).
+**November 23 update:** use [ESP32-S3 wiring and Creator setup](esp32-bringup.md) and the [active BOM](../bom.csv). The $39 allowance and Nordic wiring below are retained references; do not buy these parts for ESP32/OLED. TI translation remains required if returning to Nordic.
+
+Reviewed November 15, 2026; camera ownership, cart and regulator updated November 16. **Historical November 16 selection; no longer the active shopping list.** The archived [bom-nordic-reference.csv](../bom-nordic-reference.csv) now contains these Nordic parts; the old three Pi builds are preserved in [bom-pi-reference.csv](../bom-pi-reference.csv) and the [Linux reference parts list](parts-list.md).
 
 **Remaining parts allowance: $39 before shipping/tax** (the display currently adds **$9.12 shipping**), including allowances for adapters, passives, and USB cables you might already own. This is a bench-development kit for 5 MP capture, preview, storage, filtering experiments, and Wi-Fi transfer. Firmware still needs implementation, and full-resolution filter performance and personal-account Instagram publication are unproven. The Arducam Mega is already purchased; this allowance excludes the optional ESP32 backup and the ten-pack USB-C upgrade in the [cart review](cart-review-2026-11-16.md). It is not a completed portable camera or a final low-power PCB BOM.
 
-The camera sends photos through Nordic Wi-Fi to an uploader running on a computer/server. Use the existing development computer for initial tests; it must remain awake and reachable. A home Pi could optionally host that service, but purchasing one is unnecessary. Away from home, the camera needs internet access and a reachable service; a laptop that is asleep or unreachable will not publish the queued images. The personal-account adapter remains experimental.
+In this reference design, the camera would send photos through Nordic Wi-Fi to an uploader running on a computer/server. Use the existing development computer for initial tests; it must remain awake and reachable. A home Pi could optionally host that service, but purchasing one is unnecessary. Away from home, the camera needs internet access and a reachable service; a laptop that is asleep or unreachable will not publish the queued images. The former personal-account adapter is superseded by the November 23 Creator/API choice.
 
-## Order these parts
+## Historical component selection
 
 USD budgets are rounded allowances, not checkout quotes. Some prices/availability came from indexed supplier pages; verify the exact SKU and stock at checkout. The owner has purchased the Mega camera; the displayed AliExpress cart is still pending. The [AliExpress sourcing review](aliexpress-sourcing.md) selects cheaper adapter PCBs and a USB-C breakout, with direct links and exact variants below. The [display review](display-options.md) selects iPistBit MSP3525 from AliExpress; do not order another camera; translator ICs retain their explicit TI part numbers. AliExpress new-shopper prices are not assumed to apply to every item in one order.
 

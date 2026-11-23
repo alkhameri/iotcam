@@ -1,5 +1,7 @@
 # AliExpress regulator for the Nordic prototype
 
+**November 23 update:** active hardware is now [ESP32-S3 + Mega + GME12864 OLED, with Creator publishing](esp32-bringup.md). Nordic selections and purchasing status below are historical; pending cart items are not assumed owned. See [active BOM](../bom.csv).
+
 Checked November 16, 2026. Select **one [MP1584EN assembled buck module](https://www.aliexpress.us/item/3256811841882528.html), variant “Black 3.3V”**. This replaces the SparkFun AP63203 breakout in the bench BOM. Nordic remains the main controller; the ESP32 is still an optional backup.
 
 The selected variant displayed **$1.09 promotional pricing, $5.22 crossed-out reference, and free shipping** on the unsigned-in US page, with a one-per-shopper promotional limit. These are not a checkout quote or a verified returning-customer price. Reserve **$6 for the item** instead of the former $8 SparkFun allowance. Remaining base parts are consequently **$39**, or **$23** if matching adapters, passives and cables are owned; display shipping and other order charges remain extra. Do not count on receiving welcome pricing on every cart item.

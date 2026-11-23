@@ -1,70 +1,54 @@
 # Portable digital camera project
 
-Build a camera with Wi-Fi, BLE, local photo filters, a useful preview screen, and an upload queue. **The current priority is quick wake, capture, automatic upload, and low-power sleep on a future custom PCB. First validate the owned nRF7002 DK with a buffered 5 MP SPI camera.** Arbitrary local filters and processed preview still need performance measurements before selecting the final processor.
+Build a Wi-Fi/BLE camera with at least 4 MP originals, local photo filters, preview, an automatic upload queue, quick shutter wake and low-power sleep, eventually on a custom PCB.
 
-Original BOM research: November 14, 2026. Architecture and inventory updated through November 16. Prices are USD purchasing budgets for one prototype, before shipping and tax. These are component selections and a proposed architecture; camera firmware and upload software have not been implemented or tested on hardware. Read the [current low-power decision](docs/low-power-architecture.md) before buying parts.
+**Current prototype, November 23, 2026: ESP32-S3 N16R8 + owned Arducam Mega 5 MP + GME12864-11-12-13 V3.22 OLED.** The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only plan.
 
-## Current shopping list: Nordic, no Pi
+Start with the [wiring and account setup guide](docs/esp32-bringup.md). [bom.csv](bom.csv) records the active hardware. The former $39 Nordic allowance is preserved in [bom-nordic-reference.csv](bom-nordic-reference.csv) and the [Nordic reference list](docs/nordic-parts-list.md); it is no longer the next shopping list.
 
-**Use the [Nordic parts list](docs/nordic-parts-list.md) and [bom.csv](bom.csv): $39 remaining before shipping/tax**, or $23 if the specified adapters, passives and USB cables are already owned. The display currently adds **$9.12 shipping**; other shipping/tax remains extra. The Mega camera is already purchased; its actual cost is not recorded. This allowance excludes the optional ESP32 backup and the cart's larger USB-C pack. See the [cart review](docs/cart-review-2026-11-16.md) before checkout. This is an experiment kit, not a tested complete camera.
+## What exists
 
-It includes a 5 MP autofocus Arducam Mega, an iPistBit MSP3525 3.5 inch SPI IPS display with microSD socket, three directional voltage-translator ICs and their prototyping parts, and a 3.3 V peripheral supply. It reuses the Nordic DK, storage, bank, charger and tools where compatible. The list specifies exact models, purchase links, quantities, voltage domains and a proposed pin allocation. The [display comparison](docs/display-options.md) selects the **3.5inch IPS No Touch** variant, powered from 5 V with translated 3.3 V signals. The [AliExpress comparison](docs/aliexpress-sourcing.md) supplies cheaper adapter, USB-C and fixed 3.3 V buck sources and records exact variants, promotional prices, shipping and candidates that still need compatibility checks.
+This repository contains design records, BOMs and a placeholder configuration example. **Firmware and upload software are not implemented. Nothing has been flashed or posted.** A read-only esptool query on COM11 identified ESP32-S3 revision v0.2, 8 MB embedded PSRAM and 16 MB flash. This is identification, not a camera, memory-allocation or upload test.
 
-**There is no Raspberry Pi in the handheld MCU design.** A separate computer/server runs the experimental personal-account uploader; the existing development computer can host initial tests. Local filters and preview remain camera-side requirements to benchmark. The final battery/sleep circuit and custom PCB are deferred until those measurements. Do not also buy the Pi accessories below for this experiment.
+The display family uses four-pin SSD1306 I2C. It can show menus, upload status and a monochrome thumbnail, but cannot satisfy accurate color-filter preview. It has no SD socket; durable offline camera storage still needs implementation and possibly an SD interface. The exact carrier's regulator capacity needs checking.
 
-The owned **OV2640 on a flat ribbon cable** is recorded at $0 as an optional development camera. Its 1600 × 1200 image is roughly 2 MP and its sensor interface is parallel, so it does not meet the retained 4 MP minimum or directly replace the buffered 5 MP SPI camera. The remaining parts allowance is $39; see the [datasheet assessment and reuse options](docs/owned-ov2640.md).
+## Current data path
 
-## Which build to choose
+~~~mermaid
+flowchart LR
+    CAM[Arducam Mega 5 MP] -->|SPI, 3.3 V signals| ESP[ESP32-S3 N16R8]
+    ESP -->|I2C| OLED[SSD1306 status and monochrome thumbnail]
+    ESP -->|Wi-Fi upload| PC[Computer: durable queue and publisher]
+    PC --> HOST[Cloudinary: posting JPEG URL]
+    PC -->|Create container and publish| META[Meta official API]
+    HOST -->|Meta fetches JPEG| META
+    META --> IG[Instagram Creator account]
+~~~
 
-Ranked among the four costed builds for this owner's priorities: quick wake/sleep, eventual custom PCB, local filters and usable preview, with an interest in using the owned Nordic. This is an engineering recommendation, not a measured performance ranking.
+The existing computer hosts the initial uploader and must remain awake and reachable. Cloudinary's free Image and Video API plan is the proposed image host; no paid scheduler or Pi is needed. The [setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account) covers the Instagram Login route, permissions, token lifetime and account signup. Account creation alone does not implement posting.
 
-1. **Nordic prototype — $39 remaining:** recommended first experiment. Reuses the preferred DK and investigates the MCU power architecture. The smart SPI camera makes buffered JPEG capture practical; arbitrary local filters and preview remain the largest technical uncertainty. Proceed only as a development project, not a guarantee that this processor will meet every final requirement. [Camera interface documentation](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/).
-2. **Pi build B — $150:** strongest alternative if getting the complete photography/filter workflow working sooner matters most. Camera Module 3 provides autofocus and a supported libcamera imaging stack, with an 800 × 480 preview screen in this BOM. Linux startup and standby power still need work. Choose B first if schedule and implementation certainty outweigh MCU wake/sleep goals. [Camera Module 3 documentation](https://www.raspberrypi.com/products/camera-module-3/).
-3. **Pi build A — $99:** choose for the lowest Linux parts budget. Its fixed-focus camera and lower-resolution SPI preview save $51 versus B, but compromise the everyday camera experience. It retains the Linux startup/power tradeoff.
-4. **Pi build C — $323:** choose specifically for interchangeable optics and greater processing headroom. Its size, manual focus and larger power budget make it a weaker fit for this compact quick-snapshot project.
+Copy [.env.example](.env.example) to ignored .env and fill secrets locally. Meta/Cloudinary credentials stay in the backend; the device will use Wi-Fi settings and a separate limited upload credential. Keep credentials, sessions, private photos and generated firmware out of Git.
 
-The DE10-Lite is a separate RTL/image-pipeline learning route, not a costed ready-to-order replacement. The likely C031C6 Nucleo is not an imaging upgrade. The owner confirmed the ESP32-S3 in the cart is an optional backup; Nordic remains primary. The full ESP32 alternative is not yet costed or wired. Keep the current Nordic BOM as the next purchase; none of these choices resolves the personal-account publishing uncertainty.
+## Features still to implement and validate
 
-## Three Linux reference price points
+- Capture and retain originals above 4 MP; create a separate posting copy.
+- Apply saturation, contrast, hue, resizing, pixel effects and original Rio/Paris/New York inspired presets locally. Exact proprietary filter matching is not established.
+- Show capture/upload status on the OLED; accurate color review needs a suitable screen or host view.
+- Enqueue captures automatically, preserve photos through offline periods and power loss, and recover without duplicate publication.
+- Distinguish durable backend receipt from confirmed Instagram publication.
+- Wake from a shutter, bound network attempts, manage peripheral power and measure complete-device sleep current.
 
-These preserve the earlier Pi options for comparison. They are not validated fast-wake/sleep designs, and the MCU experiment has a different camera/display interface. Do not buy Pi-specific accessories for the Nordic experiment.
+The SPI camera buffers/compresses JPEGs for chunked transfer. Limited MCU RAM does not make JPEG capture impossible; filtering and preview need separate benchmarks. Even 8 MB PSRAM is smaller than a 2592 x 1944 RGB565 frame (10,077,696 bytes) before other allocations. No latency, runtime or photo-quality claim has been measured.
 
-| Build | Parts budget | Camera | Preview screen | Main tradeoff |
-| --- | ---: | --- | --- | --- |
-| A Budget | **$99** | 8 MP IMX219, fixed focus | 3.5 inch IPS, 480 × 320, SPI | Lowest cost; slower preview and more display setup |
-| B Autofocus Linux prototype | **$150** | 12 MP IMX708 Camera Module 3, autofocus | 3.5 inch IPS, 800 × 480, HDMI | Better everyday photography and preview; modest processing speed |
-| C Optics and processing prototype | **$323** | 12.3 MP IMX477 HQ Camera M12 plus 8 mm lens | 4 inch IPS, 720 × 720, HDMI | More processing headroom and interchangeable lenses; manual focus and larger body |
+## Earlier designs and owned hardware
 
-Updated November 15: your 64 GB SD card, power bank, and wall charger are already owned. A/B reserve $0 for those items, subject to compatibility checks. C retains its separate UPS, cells, and matching 8.4 V charger pending verification of your bank. All builds reuse your Nordic DK at $0. Allow roughly $15–35 shipping for A/B and $25–45 for C, plus applicable tax. See the [Linux reference parts list](docs/parts-list.md) and [Pi reference CSV](bom-pi-reference.csv) for quantities, purchase links, price evidence, and exact variants.
+| Reference | Status |
+| --- | --- |
+| [Nordic architecture](docs/low-power-architecture.md) and [parts list](docs/nordic-parts-list.md) | Retained alternative: nRF7002 DK, IPS LCD and TI 1.8/3.3 V translation; not part of active ESP32 wiring |
+| [Linux parts list](docs/parts-list.md) and [Pi BOM](bom-pi-reference.csv) | Historical A $99, B $150, C $323 before shipping/tax; not current recommendations |
+| [Shared feature plan and Linux/FPGA assessment](docs/design.md) | Image-pipeline, queue and custom-PCB considerations |
+| [OV2640 flat-ribbon camera](docs/owned-ov2640.md) | Owned, roughly 2 MP parallel sensor; unidentified connector/power, not a Mega replacement |
+| STM32 Nucleo and DE10-Lite | Owned alternatives; Nucleo marking unconfirmed |
+| 64 GB SD card, bank, charger and tools | Owned; card form factor and bank electrical/low-load behavior unverified |
 
-**Availability affects the first two builds:** several Pi Zero 2 W suppliers currently show out of stock, and the budget SPI screen also shows out of stock. Budget allowances do not establish availability. The parts list includes substitution costs; secure the processor before ordering its accessories.
-
-## Personal Instagram account requirement
-
-You specified that the Instagram account must remain personal. **None of these builds can guarantee unattended posting through an official Instagram API under that constraint.** Meta documents publishing for professional accounts, and Buffer's personal-account support still requires finishing the post manually. Buying a third-party scheduling service does not automatically remove this restriction. [Meta publishing documentation](https://developers.facebook.com/documentation/instagram-platform/content-publishing), [Buffer account support](https://support.buffer.com/articles/connecting-your-instagram-account-to-buffer-n9Ad6veXsu).
-
-An experimental uploader using [instagrapi](https://github.com/subzeroid/instagrapi) is technically plausible for your own account. Its maintainers describe private API automation as fragile. Login challenges, restrictions, and API changes can interrupt posting. The camera should save every photo locally and keep a recoverable queue. A phone handoff with manual publishing remains the fallback; it does not meet fully automatic posting.
-
-## Why start with the Nordic now
-
-Your nRF7002 DK combines the nRF7002 Wi-Fi companion with an nRF5340 host that supports BLE. Its application core has 512 KB RAM. A single 4 MP RGB888 image needs approximately **12 MB**, but a full-frame allocation is not required to capture or upload a JPEG: a smart camera can buffer/compress it, and Nordic can stream small chunks. Local decode/filter/re-encode, preview, and Wi-Fi/TLS must then fit the CPU and RAM budgets. [Nordic DK hardware](https://docs.nordicsemi.com/r/bundle/ug_nrf7002_dk/page/ug/nrf7002_dk/intro.html), [nRF5340 specification](https://docs.nordicsemi.com/r/bundle/ps_nrf5340/page/keyfeatures_html5.html).
-
-The [Arducam Mega 5 MP autofocus camera](https://www.arducam.com/arducam-new-5mp-mega-spi-autofocus-camera-module-for-any-mcu.html) is the planned Nordic camera. The owner reports already purchasing an Arducam Mega; verify its exact 5 MP/autofocus variant before firmware bring-up. It now contributes $0 to remaining purchases, not $0 to project acquisition cost. Its controller and frame buffer make SPI capture practical. It does not by itself establish arbitrary hue/preset processing or a smooth preview. The new BOM supplies the display/storage interface and 1.8 ↔ 3.3 V translation; firmware integration and performance testing remain.
-
-The personal-account uploader can run on a home/server machine, with the camera sending HTTPS images and sleeping after durable receipt. Receipt and successful Instagram publication are separate statuses. There is no need to carry a Pi solely to run the uploader.
-
-Your Nucleo marking likely refers to **NUCLEO-C031C6**, pending confirmation; that 12 KB RAM MCU is not an imaging upgrade. The owned **DE10-Lite FPGA** remains useful for learning a hardware image pipeline, with substantially more integration work. See the [other-board assessment](docs/low-power-architecture.md#other-owned-hardware-and-fallback) and [FPGA comparison](docs/design.md#using-the-existing-de10-lite-fpga).
-
-For the PCB, Nordic chips/modules can replace the DK. A Pi normally becomes a Compute Module on a custom carrier, retaining the module's processor and memory. The smart camera may also remain a module: its controller is not automatically reproducible from the host software. The [PCB migration table](docs/low-power-architecture.md#can-it-become-our-own-pcb) tracks these distinctions.
-
-## Feature plan
-
-- Capture original photos above 4 MP and preserve them on microSD.
-- Apply saturation, contrast, and hue adjustments locally.
-- Provide original presets inspired by Rio de Janeiro, Paris, and New York. Exact Instagram or Apple filter matching requires visual reference images and tuning.
-- Offer clean resizing and deliberately pixelated downscale effects.
-- Show the actual processed photo, crop, and upload status on the screen.
-- Queue each capture automatically for the chosen posting route; continue taking pictures while offline.
-- Wake from the shutter, bound connection attempts, and switch off inactive peripherals before sleeping.
-
-The [low-power decision](docs/low-power-architecture.md) defines the current hardware experiment and measurements. The [earlier design notes](docs/design.md) retain the Linux/FPGA alternatives and shared filter/upload behavior. Megapixels alone do not establish that a prototype outperforms an unspecified Kodak camera; validate focus, low-light noise, and color with comparison shots.
+The [November 16 cart](docs/cart-review-2026-11-16.md), [IPS display selection](docs/display-options.md), [power review](docs/power-options.md) and [AliExpress sourcing](docs/aliexpress-sourcing.md) are historical Nordic records. Pending items are not assumed purchased. Reuse the owned Mega, ESP32 and OLED. Final battery circuitry, custom PCB and full-feature performance remain future work.

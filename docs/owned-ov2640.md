@@ -1,5 +1,7 @@
 # Owned OV2640 camera assessment
 
+**November 23 update:** active hardware is now [ESP32-S3 + Mega + GME12864 OLED, with Creator publishing](esp32-bringup.md). Nordic selections and purchasing status below are historical; pending cart items are not assumed owned. See [active BOM](../bom.csv).
+
 The owner confirmed an **OV2640 camera on a flat ribbon cable**, rather than a separate board exposing SPI pins. Record it at **$0** as optional development hardware. The exact flex/module part number, connector pitch, contact orientation, pin assignment, fitted regulators and lens characteristics remain unknown. Ownership of an ESP32 camera carrier or an Arducam SPI/FIFO carrier has not been reported.
 
 Source reviewed: the owner's local `~/Downloads/OV2640_FullDS_V2.2_Awin.pdf`, OmniVision OV2640 preliminary datasheet, **Version 2.2, February 23, 2007**, 47 PDF pages. The PDF describes the sensor chip, not the particular flex module. It remains outside the repository; page references below identify the evidence without copying the document into Git.
