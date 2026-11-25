@@ -1,6 +1,6 @@
 # Bench software
 
-The first transport uses the ESP32's existing USB/CH343 connection to this computer. It is a bench step toward the planned wireless camera. Service keys stay in ignored `.env`, never in firmware. Nothing has been flashed or published yet.
+The first transport uses the ESP32's existing USB/CH343 connection to this computer. It is a bench step toward the planned wireless camera. Service keys stay in ignored `.env`, never in firmware. Firmware was flashed November 24; startup passes, but the first physical capture returned an error. No photo has been published.
 
 ## PC setup
 
@@ -17,7 +17,7 @@ Use Python 3.11 or newer (tested on 3.14). To create a new environment, run `pyt
 
 ## Receiver and publisher
 
-The matching [ESP32-S3 firmware](../firmware/iotcam/iotcam.ino) must be flashed before the board can send photos:
+The matching [ESP32-S3 firmware](../firmware/iotcam/iotcam.ino) is flashed. Run the PC receiver from the repository root:
 
 ```powershell
 # Receive confirmed photos to local storage; no public image upload or posting.
@@ -32,6 +32,8 @@ The matching [ESP32-S3 firmware](../firmware/iotcam/iotcam.ino) must be flashed 
 ```
 
 Only run one receiver/worker at a time. The OS lock releases on exit/crash. Stop the local-only receiver before starting the publisher. `--publish` also processes previously confirmed queued photos. `--caption "..."` on the bridge sets a caption for newly received photos; default is empty. Starting the bridge does not capture or press the shutter.
+
+A hidden receiver was started with `--publish` for the November 24 bench session. Its launcher PID and logs are under ignored `private/uploader.pid`, `private/uploader.log` and `private/uploader-error.log`. This is a session process, not an installed startup service; after a reboot, run the command above again. The receiver logs firmware `READY`, `REVIEW`, `ERROR` and `DIAG` messages to diagnose capture stages without logging image payloads.
 
 The local SQLite database `private/queue.sqlite3` contains the original, exact reviewed posting JPEG, immutable capture ID, selected filter, caption and publication state. It commits with `synchronous=FULL` before acknowledging receipt to the camera. It is ignored by Git and contains private photos; back it up locally. Do not delete it to retry a post.
 
@@ -58,7 +60,7 @@ Build from the repository root on Windows:
 .\scripts\build-firmware.ps1
 ```
 
-This compiles only. It does not open the serial port, erase flash, upload firmware or format a filesystem. Build output is in ignored `build/firmware/`. The owner requested flashing after account setup and wiring are ready; camera/OLED are reported wired and the owner has one button; its GPIO4-to-GND wiring is not yet confirmed. With the proposed GPIO6 junction, leave its ground jumper disconnected for the first flash; unplug USB after flashing before adding the jumper and reconnecting power. Before replacing firmware, preserve any existing flash image under ignored `private/` and recheck the current port.
+This compiles only. It does not open the serial port, erase flash, upload firmware or format a filesystem. Build output is in ignored `build/firmware/`. The owner confirmed wiring and authorized flashing November 24. A complete backup was saved before replacement; see the validation record below. Stop the receiver before opening COM11 with a flashing tool. Before future replacement, preserve any needed existing flash image under ignored `private/` and recheck the current port.
 
 Pinned tools: Arduino CLI 1.6.0; ESP32 Arduino core 4.0.0; Arducam_Mega 3.0.0; Adafruit SSD1306 2.5.17, GFX 2.0.0, BusIO 1.17.4; JPEGDEC 1.8.5; JPEGENC 1.1.0. The build script fixes Arducam's `void` SPI wrapper returning the boolean result of `SPI.begin()` in its local downloaded copy. The already-initialized SPI bus retains GPIO12/13/11. It also adds `cmd /c call` to core 4.0.0's Windows prelink batch invocation so paths containing spaces work. Both fixes are applied only to the ignored downloaded dependencies. [Arducam source](https://github.com/ArduCAM/Arducam_Mega), [ESP32 Arduino source](https://github.com/espressif/arduino-esp32), [JPEG decoder](https://github.com/bitbank2/JPEGDEC), [JPEG encoder](https://github.com/bitbank2/JPEGENC).
 
@@ -72,7 +74,7 @@ Target: ESP32-S3, quad 16 MB flash, octal PSRAM, UART0/CH343 serial (USB CDC-on-
 | Awaiting PC receipt | Fresh 1.5-second hold retransmits the same ID/files; short presses do nothing | Awaiting receipt |
 | Saved on PC | Fresh press captures a new photo | Stored, posted, failed or paused as reported by PC |
 
-Connect the normally-open button between GPIO4 and GND. For the proposed physical placement, connect GPIO4 -> button -> GPIO6, plus a separate jumper from GPIO6 to an actual GND pin. Firmware reserves GPIO6 as INPUT with no pull-up before other setup; it must never drive the grounded GPIO6 HIGH. GPIO6 without that ground jumper does not provide ground. The GPIO4 button input uses an internal pull-up and 35 ms debounce. GPIO5 is unused. Capture fires on the debounced down edge; review short presses fire on release. A long press is recognized once, after 1.5 seconds from the debounced down edge, without first changing the filter. Release after a long press does not change the filter or capture another photo.
+Connect the normally-open button between GPIO4 and GND. The owner's physical placement connects GPIO4 -> button -> GPIO6, plus a separate jumper from GPIO6 to an actual GND pin. Firmware reserves GPIO6 as INPUT with no pull-up before other setup; it must never drive the grounded GPIO6 HIGH. GPIO6 without that ground jumper does not provide ground. The GPIO4 button input uses an internal pull-up and 35 ms debounce. GPIO5 is unused. Capture fires on the debounced down edge; review short presses fire on release. A long press is recognized once, after 1.5 seconds from the debounced down edge, without first changing the filter. Release after a long press does not change the filter or capture another photo.
 
 The initial capture hold cannot confirm its own photo. After processing, a stable release is required before another gesture. A receipt arriving during a retry hold cannot turn it into a new capture. Failed rendering never publishes the previous filter's JPEG; a short press retries that render. Discard/cancel is not yet implemented.
 
@@ -90,4 +92,15 @@ The OLED's 72 x 54 letterboxed, dithered preview is generated by decoding the ex
 
 Nine Python tests use generated images and fake services: unconfirmed/corrupt transfers, durable restart, duplicate receipt, changed-content rejection, publishing only the posting copy, timeout replay, pending versus posted, provider failure, quota/auth pauses, account changes and fragmented serial transfer with acknowledgment only after commit. Native C++ tests exercise the shared controls/transforms and pinned codecs with both 5 MP dimensions: valid exports, five distinct filters, monochrome New York, unchanged originals, exact round-trip back to Original, single-button debounce, short/long boundary timing, one confirmation per hold, capture-hold suppression, processing release guards, retry/receipt transitions and millis rollover. Generated fixtures stay in ignored `build/`.
 
-The ESP32-S3 N16R8 build passed on November 24: the single-button firmware fits the configured application and internal-RAM limits; see the local build output for the current byte counts. The separate approximately 6.4 MiB PSRAM allocation still needs a boot-time test. Read-only PostPeer and Cloudinary authentication also passed. These checks do not establish physical camera behavior, PSRAM allocation at runtime, electrical power margin, button wiring or successful Instagram publication.
+The ESP32-S3 N16R8 build passed on November 24: the single-button firmware fits the configured application and internal-RAM limits; see the local build output for the current byte counts. Read-only PostPeer and Cloudinary authentication also passed. Physical results follow; electrical power margin and successful Instagram publication remain unverified.
+
+### First flash: November 24, 2026
+
+The owner confirmed wiring and requested flashing. Initial firmware source was commit `3e3ae16`; subsequent diagnostic builds preserve the specific failing capture/render stage on the OLED and report status, JPEG dimensions and codec errors over USB.
+
+- Saved and SHA-256 checked the full 16,777,216-byte previous flash image at ignored `private/backups/esp32s3-before-20261124-214542.bin`. Backup manifests and logs also stay under `private/` because previous firmware may contain credentials.
+- esptool 5.6.0 could not start its stub on this board. The Arduino core's bundled esptool 5.3.1 succeeded at 460800 baud for backup and writing. This observation does not establish the cause of the newer tool's failure.
+- Wrote bootloader at 0x0, partition table at 0x8000, boot selection data at 0xe000 and application at 0x10000. All four segments passed device hash verification. No full-chip erase, padded merged-image write or FAT format was performed; the partition table was replaced.
+- Startup reported `READY Mega sensor=0x85 PSRAM=8388608`. This is reached only after OLED I2C acknowledgment/driver initialization and allocation of all three PSRAM image buffers (about 6.4 MiB). The startup log does not identify which OLED address responded or establish visual image quality.
+- The owner could read the OLED and the physical button triggered capture, but the first capture showed `Capture/render failed`. A more specific diagnostic build was flashed to identify the failing stage. Capture, filter preview and photo publication are not yet validated.
+- Started the PC receiver with `--publish`; its initial queue was empty. Only a physical confirmation hold sends a photo for publication. No synthetic test fixture was uploaded.

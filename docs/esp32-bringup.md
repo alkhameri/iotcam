@@ -1,16 +1,16 @@
 # ESP32-S3 wiring and Instagram setup
 
-Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. The [PC uploader](bench-software.md) is implemented and tested with fake services; matching USB bench firmware now implements capture/filter review/confirm and preview; hardware validation remains; nothing has been flashed or published.
+Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. The [PC uploader](bench-software.md) is implemented and tested with fake services; matching USB bench firmware now implements capture/filter review/confirm and preview; firmware was flashed November 24 and peripheral initialization/PSRAM allocation pass. The first physical capture failed and is being diagnosed; no photo has been published.
 
 ## Hardware identification
 
 | Item | Evidence | Remaining check |
 | --- | --- | --- |
-| ESP32-S3 N16R8 | Owner marking; esptool 5.6.0 identified S3 revision v0.2, embedded 8 MB PSRAM and 16 MB quad flash on COM11 | Exact carrier/regulator and peripheral current; PSRAM allocation needs a firmware test |
-| GME12864-11-12-13 V3.22 | Owner marking; manufacturer specifies SSD1306, 128 x 64 monochrome, four-pin I2C, 3.3-5 V module supply | Match GND/VCC/SCL/SDA silkscreen and scan address |
-| Arducam Mega 5 MP | Owner reports purchased and on hand | Exact revision/autofocus SKU and successful capture; do not buy again |
+| ESP32-S3 N16R8 | Owner marking; esptool 5.6.0 identified S3 revision v0.2, embedded 8 MB PSRAM and 16 MB quad flash on COM11 | Exact carrier/regulator and peripheral current; 8 MB PSRAM detected and all image buffers allocated after flashing |
+| GME12864-11-12-13 V3.22 | Owner marking; manufacturer specifies SSD1306, 128 x 64 monochrome, four-pin I2C, 3.3-5 V module supply | I2C acknowledgment and driver initialization pass; owner can read the error text; preview not validated |
+| Arducam Mega 5 MP | Owner reports purchased and on hand | Sensor ID 0x85 detected; first capture failed; autofocus SKU and successful capture remain unverified; do not buy again |
 
-The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner reports camera and display wired November 24; the owner has one button, with its wiring not yet confirmed. Electrical operation has not been tested.
+The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner subsequently confirmed camera, display and one-button wiring November 24 and authorized flashing. The replacement firmware boots successfully; the physical button triggers capture but the first attempt failed. See the [flash and validation record](bench-software.md#first-flash-november-24-2026).
 
 ## Wiring
 
@@ -48,15 +48,15 @@ The 3.3 V camera supply follows Arducam's ESP32 wiring. Its specified consumptio
 
 Use the owner's **one normally-open momentary button**, connecting **GPIO4 to GND**. GPIO5 is unused; no second button is needed.
 
-The owner's proposed physical arrangement uses GPIO6 as a junction:
+The owner's physical arrangement uses GPIO6 as a junction:
 
 ```text
 GPIO4 ---- normally-open button ---- GPIO6 ---- jumper ---- actual GND
 ```
 
-GPIO6 is an ordinary GPIO on the ESP32-S3 and unused by the camera/OLED allocation. Firmware explicitly reserves it as **INPUT** with no pull-up, before initializing peripherals. The separate wire to an actual GND header pin provides ground; GPIO6 alone does not. Never configure this grounded GPIO6 as an output HIGH or assign it to another peripheral. No firmware has been flashed yet. Because the existing firmware is unknown, leave the GPIO6-to-GND jumper disconnected for the first flash. After flashing this firmware, unplug USB, add the ground jumper, then reconnect power. This avoids grounding a pin that other firmware might drive HIGH. [ESP32-S3 GPIO roles and configuration](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/gpio.html).
+GPIO6 is an ordinary GPIO on the ESP32-S3 and unused by the camera/OLED allocation. Firmware explicitly reserves it as **INPUT** with no pull-up, before initializing peripherals. The separate wire to an actual GND header pin provides ground; GPIO6 alone does not. Never configure this grounded GPIO6 as an output HIGH or assign it to another peripheral. This firmware is now flashed. Unplug USB before changing wiring. If replacing it with other firmware, disconnect the ground jumper unless that firmware also keeps GPIO6 as an input; an output HIGH would conflict with the ground connection. [ESP32-S3 GPIO roles and configuration](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/gpio.html).
 
-Use two button terminals that are connected only while pressed; a permanent internal connection would hold GPIO4 low. This wiring is proposed, not yet confirmed or electrically tested.
+Use two button terminals that are connected only while pressed; a permanent internal connection would hold GPIO4 low. The owner confirms connection and a physical press reaches capture; filter cycling and long-press confirmation still need a successful photo.
 
 | Gesture | Behavior |
 | --- | --- |
@@ -69,7 +69,7 @@ Release the initial capture press before reviewing. Holding it through capture c
 
 The selected JPEG must be rendered before confirmation is accepted. Each filter starts from the unchanged original, rather than accumulating edits. Show the filter name and a letterboxed monochrome preview after every change. The capture is private/local while reviewing; only confirmation queues publication. This supersedes the historical automatic-on-first-shutter behavior.
 
-The OLED can show status/menu text and a monochrome composition thumbnail, **not accurate color-filter preview**. It has no microSD socket. A durable camera-side offline queue needs a deliberate flash partition or separate SD interface; camera FIFO and PSRAM are volatile. No partition or SD card has been changed.
+The OLED can show status/menu text and a monochrome composition thumbnail, **not accurate color-filter preview**. It has no microSD socket. A durable camera-side offline queue needs a deliberate flash partition or separate SD interface; camera FIFO and PSRAM are volatile. Flashing installed the bench partition table; the FAT region is not mounted or formatted, and no SD card was changed.
 
 ## Account setup: official publishing to your Creator account
 
@@ -104,14 +104,14 @@ Sources: [credential setup](https://cloudinary.com/documentation/dev_kickstart_a
 
 ## Implementation and flashing sequence
 
-Proposed wireless path: **Mega -> ESP32-S3 -> Wi-Fi -> this PC's durable queue -> Cloudinary JPEG URL -> PostPeer -> Instagram**. A USB bench transport can validate the same queue before wireless provisioning. Cloudinary hosts images, not our worker. The PC must remain awake, online and reachable, initially on the same LAN as the camera. No Pi is required; use the selected PostPeer plan within its quota; remote use needs a reachable backend or later deployment.
+Proposed wireless path: **Mega -> ESP32-S3 -> Wi-Fi -> this PC's durable queue -> Cloudinary JPEG URL -> PostPeer -> Instagram**. A USB bench transport can validate the same queue before wireless provisioning. Cloudinary hosts images, not our worker. The PC must remain awake and online, with USB connected for the current bench path; the future Wi-Fi path also needs network reachability. No Pi is required; use the selected PostPeer plan within its quota; remote use needs a reachable backend or later deployment.
 
-After account setup and wiring are ready:
+Account setup and owner-confirmed wiring permitted flashing on November 24. Remaining validation:
 
-1. Build the [bench firmware](bench-software.md#firmware-and-controls) for the memory variant; after flashing, validate PSRAM, OLED text and camera identification.
+1. The [bench firmware](bench-software.md#firmware-and-controls) is built and flashed. PSRAM allocation, readable OLED text and Mega identification pass. Diagnose the first capture failure before validating filters or publishing.
 2. Capture/inspect a 2592 x 1944 JPEG (or 2592 x 1936 for that Mega revision). Validate the implemented capture/review/confirm state machine, 1080 x 810 posting-copy filters and OLED preview. Preserve the original on PC receipt.
 3. Validate the implemented [USB receiver and PC queue](bench-software.md); add an authenticated receiver for the later wireless transport. The USB receiver durably saves captures before acknowledging receipt. Distinguish queued, delivered, posted, failed and needs-login.
 4. Verify the connected PostPeer account, upload the confirmed posting JPEG to Cloudinary, and submit `POST /v1/posts` with a stable `idempotencyKey`. Save `postId` and poll `GET /v1/posts/{postId}`. HTTP 202 can represent pending, publishing or failed; only a confirmed Instagram result means posted. Retry the same request/key after an uncertain timeout; do not create a new post ID locally.
-5. Flash after the owner's account-and-wiring prerequisite is met; test capture, Wi-Fi, the agreed test publication, recovery and sleep. Review existing firmware/backup needs before replacement; any flash dump may contain secrets and must stay ignored.
+5. After capture/filter/USB publication works, implement and test Wi-Fi, recovery and sleep. The previous flash is backed up locally; any flash dump may contain secrets and must stay ignored.
 
-Chip/flash identification and read-only service authentication are tested; capture, preview and publication are not. The [active BOM](../bom.csv) records owned hardware and unresolved storage/power needs. The historical $39 Nordic allowance is not an ESP32 completion estimate.
+Chip/flash identification, read-only service authentication, firmware writing, peripheral initialization and PSRAM buffer allocation are tested. The first button-triggered capture failed; capture, preview and publication remain unvalidated. The [active BOM](../bom.csv) records owned hardware and unresolved storage/power needs. The historical $39 Nordic allowance is not an ESP32 completion estimate.

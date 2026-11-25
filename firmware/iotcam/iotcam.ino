@@ -53,6 +53,7 @@ void error(const char* message) {
   Serial.print("ERROR "); Serial.println(message);
   show("Error",message);
 }
+bool fail(const char* message) { error(message); return false; }
 int decodedBlock(JPEGDRAW* block) {
   for(int y=0;y<block->iHeight && block->y+y<decodeHeight;++y) {
     for(int x=0;x<block->iWidthUsed && block->x+x<decodeWidth;++x) {
@@ -63,15 +64,19 @@ int decodedBlock(JPEGDRAW* block) {
   return 1;
 }
 bool decode(uint8_t* data,size_t size,bool half) {
-  if(!decoder.openRAM(data,size,decodedBlock)) return false;
+  if(!decoder.openRAM(data,size,decodedBlock)) return fail("JPEG header invalid");
   int w=decoder.getWidth(),h=decoder.getHeight();
+  Serial.printf("DIAG JPEG %dx%d bytes=%u half=%d\n",w,h,unsigned(size),half);
   bool valid = half ? (w==2592 && (h==1944 || h==1936)) : (w==photo::Width && h==photo::Height);
-  if(!valid) { decoder.close(); return false; }
+  if(!valid) { decoder.close(); return fail("JPEG dimensions"); }
   decodeWidth=half ? w/2 : w; decodeHeight=half ? h/2 : h;
   decoder.setPixelType(RGB565_LITTLE_ENDIAN);
   decoder.setMaxOutputSize(8);
   bool ok=decoder.decode(0,0,half ? JPEG_SCALE_HALF : 0)==1;
-  decoder.close(); return ok;
+  int code=decoder.getLastError();
+  decoder.close();
+  if(!ok) { Serial.printf("DIAG decode error=%d\n",code); return fail("JPEG decode failed"); }
+  return true;
 }
 void hashImage(const uint8_t* data,size_t size,char* output) {
   SHA256Builder hash;
@@ -84,21 +89,21 @@ bool render() {
   show("Rendering filter",photo::name(review.selected));
   postingSize=0; // Never allow a stale JPEG to be confirmed after a failed render.
   if(!decode(original,originalSize,true)) return false;
-  if(!photo::resize(pixels,decodeWidth,decodeHeight)) return false;
+  if(!photo::resize(pixels,decodeWidth,decodeHeight)) return fail("Resize dimensions");
   feedWatchdog();
   photo::filter(pixels,review.selected);
   feedWatchdog();
   JPEGENCODE job;
-  if(encoder.open(posting,PostingCapacity)!=JPEGE_SUCCESS) return false;
-  if(encoder.encodeBegin(&job,photo::Width,photo::Height,JPEGE_PIXEL_RGB565,JPEGE_SUBSAMPLE_420,JPEGE_Q_HIGH)!=JPEGE_SUCCESS) return false;
+  if(encoder.open(posting,PostingCapacity)!=JPEGE_SUCCESS) return fail("JPEG encoder open");
+  if(encoder.encodeBegin(&job,photo::Width,photo::Height,JPEGE_PIXEL_RGB565,JPEGE_SUBSAMPLE_420,JPEGE_Q_HIGH)!=JPEGE_SUCCESS) return fail("JPEG encoder start");
   for(int y=0;y<photo::Height;y+=job.cy) {
     for(int x=0;x<photo::Width;x+=job.cx) {
-      if(encoder.addMCU(&job,reinterpret_cast<uint8_t*>(pixels+y*photo::Width+x),photo::Width*2)!=JPEGE_SUCCESS) return false;
+      if(encoder.addMCU(&job,reinterpret_cast<uint8_t*>(pixels+y*photo::Width+x),photo::Width*2)!=JPEGE_SUCCESS) return fail("JPEG encode failed");
     }
     feedWatchdog(); delay(1);
   }
   int size=encoder.close();
-  if(size<=0 || size>int(PostingCapacity) || encoder.getLastError()!=JPEGE_SUCCESS) return false;
+  if(size<=0 || size>int(PostingCapacity) || encoder.getLastError()!=JPEGE_SUCCESS) return fail("JPEG export failed");
   postingSize=size;
   if(!decode(posting,postingSize,false)) { postingSize=0; return false; }
   photo::thumbnail(pixels,preview);
@@ -117,13 +122,14 @@ bool capture() {
   SPI.beginTransaction(SPISettings(8000000,MSBFIRST,SPI_MODE0));
   CamStatus status=camera->takePicture(CAM_IMAGE_MODE_WQXGA2,CAM_IMAGE_PIX_FMT_JPG);
   uint32_t size=camera->getTotalLength();
+  Serial.printf("DIAG capture status=%d bytes=%u\n",int(status),unsigned(size));
   if(status!=CAM_ERR_SUCCESS || size<4 || size>OriginalCapacity) {
-    SPI.endTransaction(); return false;
+    SPI.endTransaction(); return fail("Camera length/status");
   }
   uint32_t offset=0;
   while(offset<size) {
     uint8_t got=camera->readBuff(original+offset,std::min<uint32_t>(240,size-offset));
-    if(!got) { SPI.endTransaction(); return false; }
+    if(!got) { SPI.endTransaction(); return fail("Camera FIFO stalled"); }
     offset+=got;
     if((offset%3840)==0) { feedWatchdog(); delay(1); }
   }
@@ -133,7 +139,7 @@ bool capture() {
   while(start+1<size && !(original[start]==0xff && original[start+1]==0xd8)) ++start;
   uint32_t end=size;
   while(end>start+2 && !(original[end-2]==0xff && original[end-1]==0xd9)) --end;
-  if(end<=start+2) return false;
+  if(end<=start+2) return fail("Camera JPEG missing");
   originalSize=end-start;
   memmove(original,original+start,originalSize);
   for(int i=0;i<4;++i) snprintf(captureId+i*8,9,"%08lx",static_cast<unsigned long>(esp_random()));
@@ -213,9 +219,9 @@ void loop() {
   ButtonEvent event=button.update(digitalRead(ButtonPin)==LOW,millis());
   Action action=review.onButton(event);
   if(action==Action::Render) {
-    if(!render()) { error("Filter render failed"); review.mode=Mode::Rendering; }
+    if(!render()) review.mode=Mode::Rendering;
   } else if(action==Action::Capture) {
-    if(!capture()) { error("Capture/render failed"); review.mode=Mode::Ready; }
+    if(!capture()) review.mode=Mode::Ready;
   } else if(action==Action::Confirm || action==Action::Resend) {
     transfer();
   }

@@ -325,6 +325,9 @@ def bridge(queue, services, port_name, publish, caption):
         print("USB receiver ready; " + ("confirmed captures will publish" if publish else "local queue only"))
         while not stop.is_set():
             line = port.read_until(b"\n", 2048)
+            if line.startswith((b"READY ", b"REVIEW ", b"ERROR ", b"DIAG ")):
+                # Firmware status only: no JPEG bytes, credentials or service responses.
+                print("Device:", line[:160].decode("ascii", errors="replace").strip())
             if line.startswith(b"IOTCAM1 ") and line.endswith(b"\n"):
                 try:
                     meta = json.loads(line[8:])
