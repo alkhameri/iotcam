@@ -8,9 +8,9 @@ Start with the [wiring and account setup guide](docs/esp32-bringup.md). [bom.csv
 
 ## What exists
 
-This repository contains design records, BOMs and a [PC uploader](docs/bench-software.md) with a durable local queue, Cloudinary uploads and PostPeer publishing/recovery. Matching ESP32 firmware implements capture/review/confirm, local posting-copy filters, OLED preview and USB transfer; software tests and the S3 N16R8 build pass. **Flashed November 24 after saving the previous 16 MiB flash image locally.** All four written segments passed verification. After failures on the ESP32 power path, moving camera VCC to the owned USB-powered STM32 Nucleo's 5V output restored camera communication. Grounds are shared; the boards' power outputs stay separate, and OLED VCC remains ESP32 3V3. The main camera application is restored and running, with Mega ID 0x85 and all image buffers allocated in 8 MB PSRAM. A 2592 x 1944 photo was captured and rendered, and the owner confirms preview and filter cycling work. The PC uploader is running; no photo has been published. Voltage/current and long-term power margin remain unmeasured. See the [separate-supply validation record](docs/bench-software.md#separate-stm32-usb-supply).
+This repository contains design records, BOMs, ESP32 capture/filter firmware, and a PC uploader. **Three owner-confirmed photos have been published through the USB/PC path.** The new [standalone version](docs/portable-setup.md) uses an iPhone hotspot or home Wi-Fi to upload directly to Cloudinary/PostPeer, saves confirmed photos/jobs in flash, provides phone downloads, and drives a V919 success indicator on GPIO5. Firmware builds and native/Python tests pass; hardware/network results are recorded in the portable guide. Current bench camera power still comes from the STM32 5V supply. The ESP32 header is labeled 5VIN; portable power will feed it and the camera from one regulated source. Battery protection, charging, conversion and low-power behavior remain unverified.
 
-The display family uses four-pin SSD1306 I2C. It can show menus, upload status and a monochrome thumbnail, but cannot satisfy accurate color-filter preview. It has no SD socket; durable offline camera storage still needs implementation and possibly an SD interface. The exact carrier's regulator capacity needs checking.
+The display family uses four-pin SSD1306 I2C. It can show menus, upload status and a monochrome thumbnail, but cannot satisfy accurate color-filter preview. It has no SD socket; larger offline storage needs a separate SD interface. The exact carrier's regulator capacity needs checking. Confirmed captures now have an internal flash queue; SD capacity remains a future addition.
 
 ## Current data path
 
@@ -18,23 +18,23 @@ The display family uses four-pin SSD1306 I2C. It can show menus, upload status a
 flowchart LR
     CAM[Arducam Mega 5 MP] -->|SPI, 3.3 V signals| ESP[ESP32-S3 N16R8]
     ESP -->|I2C| OLED[SSD1306 status and monochrome thumbnail]
-    ESP -->|USB after confirmation| PC[Computer: durable queue and publisher]
-    PC --> HOST[Cloudinary: posting JPEG URL]
-    PC -->|Publish and poll result| PP[PostPeer]
+    ESP -->|Confirmation: save original and selected JPEG| FLASH[Internal flash queue]
+    FLASH -->|ESP32 Wi-Fi through phone hotspot| HOST[Cloudinary: posting JPEG URL]
+    ESP -->|HTTPS: publish and poll| PP[PostPeer]
     HOST -->|Fetch posting JPEG| PP
     PP --> IG[Instagram Creator account]
 ~~~
 
-The existing computer hosts the initial USB uploader and must remain awake and connected. Wi-Fi/BLE transport is still planned. Cloudinary hosts posting JPEGs; PostPeer provides publishing within the chosen plan's quota. No Pi is needed. The [setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account) covers connecting the Creator account through PostPeer and configuring Cloudinary. Both API credentials passed read-only authentication; the Creator integration is connected and its ID saved locally. Actual publication still needs validation.
+The standalone path requires an internet-connected Wi-Fi network, not a running PC. The iPhone hotspot supplies mobile-data internet. The USB uploader remains available when the device is unprovisioned; it needs an awake PC. Cloudinary hosts the selected JPEG and PostPeer publishes to the connected Creator account. See [portable provisioning](docs/portable-setup.md#provision-and-operate) and the [account setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account).
 
-The supplied credentials are saved in ignored .env; [.env.example](.env.example) contains placeholders only. PostPeer/Cloudinary credentials stay in the backend; the device will use Wi-Fi settings and a separate limited upload credential. Keep credentials, sessions, private photos and generated firmware out of Git.
+The supplied credentials are saved in ignored .env; [.env.example](.env.example) contains placeholders only. For the standalone own-device experiment, USB provisioning copies Wi-Fi and service credentials into ESP32 NVS, outside source/Git. NVS is not encrypted; a cloud relay with a limited device credential remains a future alternative. Keep credentials, sessions, private photos and generated firmware out of Git.
 
 ## Features still to implement and validate
 
 - Capture and retain originals above 4 MP; create a separate posting copy.
-- Validate the implemented local Original/Rio/Paris/New York/Pixel presets and resizing on hardware. Independently adjustable saturation/contrast/hue and full-resolution filtered masters remain unfinished; proprietary filter matching is not claimed.
+- Capture, preview and local Original/Rio/Paris/New York/Pixel presets now work on hardware; measure performance. Independently adjustable saturation/contrast/hue and full-resolution filtered masters remain unfinished; proprietary filter matching is not claimed.
 - Show capture/upload status on the OLED; accurate color review needs a suitable screen or host view.
-- One button connects GPIO4 to GND: press to capture, then short-press to cycle Original/Rio/Paris/New York/Pixel with a monochrome preview; hold for 1.5 seconds to confirm upload. GPIO5 is unused. GPIO6 may serve as the button's ground junction when jumpered to real GND; firmware reserves it as an input. Release the capture press before reviewing.
+- One button connects GPIO4 to GND: press to capture, then short-press to cycle Original/Rio/Paris/New York/Pixel with a monochrome preview; hold for 1.5 seconds to confirm upload. GPIO5 drives the V919 module's IN pin. GPIO6 may serve as the button's ground junction when jumpered to real GND; firmware reserves it as an input. Release the capture press before reviewing.
 - Enqueue only confirmed photos, preserve them through offline periods and power loss, and recover without duplicate publication.
 - Distinguish durable backend receipt from confirmed Instagram publication.
 - Wake from a shutter, bound network attempts, manage peripheral power and measure complete-device sleep current.
@@ -49,7 +49,8 @@ The SPI camera buffers/compresses JPEGs for chunked transfer. Limited MCU RAM do
 | [Linux parts list](docs/parts-list.md) and [Pi BOM](bom-pi-reference.csv) | Historical A $99, B $150, C $323 before shipping/tax; not current recommendations |
 | [Shared feature plan and Linux/FPGA assessment](docs/design.md) | Image-pipeline, queue and custom-PCB considerations |
 | [OV2640 flat-ribbon camera](docs/owned-ov2640.md) | Owned, roughly 2 MP parallel sensor; unidentified connector/power, not a Mega replacement |
-| STM32 Nucleo and DE10-Lite | Owned alternatives; Nucleo marking unconfirmed |
+| STM32 NUCLEO-C031C6 and DE10-Lite | Nucleo model supported by USB label and owner photo; temporary camera power source |
+| XMY 102050 cells and V919 vibration module | Owned; battery protection/charger/boost still needed; GPIO5 reserved for module input |
 | 64 GB SD card, bank, charger and tools | Owned; card form factor and bank electrical/low-load behavior unverified |
 
 The [November 16 cart](docs/cart-review-2026-11-16.md), [IPS display selection](docs/display-options.md), [power review](docs/power-options.md) and [AliExpress sourcing](docs/aliexpress-sourcing.md) are historical Nordic records. Pending items are not assumed purchased. Reuse the owned Mega, ESP32 and OLED. Final battery circuitry, custom PCB and full-feature performance remain future work.

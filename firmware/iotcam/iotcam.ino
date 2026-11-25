@@ -15,6 +15,7 @@
 #include <esp_psram.h>
 #include <SHA2Builder.h>
 #include "controls.h"
+#include "portable.h"
 
 constexpr int ButtonPin=4, ButtonGroundPin=6, SdaPin=8, SclPin=9;
 constexpr int CsPin=10, MosiPin=11, SckPin=12, MisoPin=13;
@@ -34,6 +35,8 @@ int decodeWidth=0, decodeHeight=0;
 char captureId[33]={0}, originalHash[65]={0}, postingHash[65]={0};
 bool oledReady=false, hardwareReady=false, previewReady=false;
 String incoming;
+bool incomingOverflow=false;
+char buzzedId[33]={0};
 
 void feedWatchdog() { esp_task_wdt_reset(); }
 void syncButton() {
@@ -172,6 +175,10 @@ void sendBytes(const uint8_t* data,size_t size) {
   }
 }
 void transfer() {
+  if(portable::enabled()) {
+    portable::confirm(captureId,photo::name(review.selected),original,originalSize,posting,postingSize,originalHash,postingHash);
+    return;
+  }
   if(!postingSize || !originalSize) { error("No rendered photo"); return; }
   show("Sending to PC...");
   Serial.printf("IOTCAM1 {\"id\":\"%s\",\"confirmed\":true,\"filter\":\"%s\",\"original_size\":%u,\"posting_size\":%u,\"original_sha256\":\"%s\",\"posting_sha256\":\"%s\"}\n",
@@ -184,21 +191,30 @@ void receiveStatus() {
   while(Serial.available()) {
     char c=char(Serial.read());
     if(c=='\n') {
+      if(incomingOverflow) { incoming=""; incomingOverflow=false; continue; }
+      if(portable::command(incoming,review.mode==Mode::Ready || review.mode==Mode::Saved || portable::pending())) { incoming=""; continue; }
       int space=incoming.indexOf(' ');
       if(space>0 && incoming.substring(space+1)==captureId) {
         String status=incoming.substring(0,space);
         if(status=="RECEIVED") { review.received(); show("Saved on PC"); }
-        else if(status=="POSTED") show("Posted to Instagram");
+        else if(status=="POSTED") {
+          show("Posted to Instagram");
+          if(strcmp(buzzedId,captureId)!=0) { portable::vibrate(); strcpy(buzzedId,captureId); }
+        }
         else if(status=="FAILED") show("Post failed: see PC");
         else if(status=="PAUSED") show("Upload paused: PC");
       }
       incoming="";
-    } else if(c!='\r' && incoming.length()<128) incoming+=c;
+    } else if(c!='\r') {
+      if(incoming.length()<4096) incoming+=c;
+      else incomingOverflow=true;
+    }
   }
 }
 void setup() {
   // GPIO6 is a button-wiring junction tied externally to real GND, not an output.
   pinMode(ButtonGroundPin,INPUT);
+  digitalWrite(5,LOW); pinMode(5,OUTPUT); // V919 driver's IN; never the motor winding.
   Serial.begin(921600);
   pinMode(ButtonPin,INPUT_PULLUP); syncButton();
   esp_task_wdt_config_t watchdog={.timeout_ms=15000,.idle_core_mask=0,.trigger_panic=true};
@@ -246,12 +262,15 @@ void setup() {
   }
   Serial.printf("READY Mega sensor=0x%02x PSRAM=%u\n",sensor,unsigned(esp_psram_get_size()));
   hardwareReady=true;
-  show("Camera ready","Press: capture\nTap: next filter\nHold 1.5s: upload");
+  portable::begin(show,[] { review.received(); show("Posted to Instagram"); });
+  if(portable::pending()) review.mode=Mode::AwaitReceipt;
+  show(portable::pending() ? "Resuming saved upload" : "Camera ready","Press: capture\nTap: next filter\nHold 1.5s: upload");
   syncButton();
 }
 void loop() {
   feedWatchdog(); receiveStatus();
   if(!hardwareReady) { delay(10); return; }
+  if(portable::tick(review.mode==Mode::Ready || review.mode==Mode::Saved)) syncButton();
   ButtonEvent event=button.update(digitalRead(ButtonPin)==LOW,millis());
   Action action=review.onButton(event);
   if(action==Action::Render) {

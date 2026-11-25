@@ -41,7 +41,7 @@ Only the posting copy goes to Cloudinary. The Cloudinary asset ID is stable and 
 
 Transient service failures retry with bounded backoff. Authentication, missing account, validation or quota errors pause the job. After fixing configuration, `python uploader.py resume CAPTURE_ID` resumes a paused job with its original identity. Provider-reported failed jobs remain failed: inspect PostPeer before requesting a provider retry. The implementation does not automatically create a replacement post or purchase credits. Changing `.env` to another account does not redirect existing jobs.
 
-Posting copies remain hosted after success; Cloudinary cleanup/quota monitoring is still manual. The PC must remain awake and online to publish, and USB must stay connected to receive new photos. Camera PSRAM is volatile: until the PC reports receipt, an interrupted capture is not durable. On-device flash/SD, Wi-Fi provisioning and power management remain unfinished.
+Posting copies remain hosted after success; Cloudinary cleanup/quota monitoring is still manual. The PC must remain awake and online to publish, and USB must stay connected to receive new photos. Camera PSRAM is volatile: until the PC reports receipt, an interrupted capture is not durable. This limitation applies to USB mode. The later [standalone firmware](portable-setup.md) adds internal flash and direct Wi-Fi publication; SD and low-power management remain unfinished.
 
 ## Serial protocol
 
@@ -74,7 +74,7 @@ Target: ESP32-S3, quad 16 MB flash, octal PSRAM, UART0/CH343 serial (USB CDC-on-
 | Awaiting PC receipt | Fresh 1.5-second hold retransmits the same ID/files; short presses do nothing | Awaiting receipt |
 | Saved on PC | Fresh press captures a new photo | Stored, posted, failed or paused as reported by PC |
 
-Connect the normally-open button between GPIO4 and GND. The owner's physical placement connects GPIO4 -> button -> GPIO6, plus a separate jumper from GPIO6 to an actual GND pin. Firmware reserves GPIO6 as INPUT with no pull-up before other setup; it must never drive the grounded GPIO6 HIGH. GPIO6 without that ground jumper does not provide ground. The GPIO4 button input uses an internal pull-up and 35 ms debounce. GPIO5 is unused. Capture fires on the debounced down edge; review short presses fire on release. A long press is recognized once, after 1.5 seconds from the debounced down edge, without first changing the filter. Release after a long press does not change the filter or capture another photo.
+Connect the normally-open button between GPIO4 and GND. The owner's physical placement connects GPIO4 -> button -> GPIO6, plus a separate jumper from GPIO6 to an actual GND pin. Firmware reserves GPIO6 as INPUT with no pull-up before other setup; it must never drive the grounded GPIO6 HIGH. GPIO6 without that ground jumper does not provide ground. The GPIO4 button input uses an internal pull-up and 35 ms debounce. GPIO5 is now reserved for the V919 success indicator. Capture fires on the debounced down edge; review short presses fire on release. A long press is recognized once, after 1.5 seconds from the debounced down edge, without first changing the filter. Release after a long press does not change the filter or capture another photo.
 
 The initial capture hold cannot confirm its own photo. After processing, a stable release is required before another gesture. A receipt arriving during a retry hold cannot turn it into a new capture. Failed rendering never publishes the previous filter's JPEG; a short press retries that render. Discard/cancel is not yet implemented.
 
@@ -160,3 +160,10 @@ The preserved main application passed its local SHA-256 check, was restored at 0
 A physical shutter press then produced a **2592 x 1944 JPEG, 2,202,531 bytes**, successfully decoded on the ESP32. The 1080 x 810 posting JPEG decoded successfully as well: Original was 95,863 bytes and Rio 100,531 bytes, each followed by its `REVIEW` message. The owner confirms photo preview and filter cycling work. This validates an actual capture/render path, not just startup. Timing, visual color quality, repeated-capture stability and power margin are not measured; long-press transfer and publication remain untested. No image has been uploaded or published. Only an owner's fresh 1.5-second confirmation hold sends a photo to the running PC publisher.
 
 For the NUCLEO-C031C6/MB1717, ST documents USB-powered 5V output on CN6 pin 5 or CN7 pin 18, default JP5 STLK [1-2], and a total 500 mA budget after successful enumeration. Match board labels, share grounds, and keep independent power outputs separate. This is reuse of an owned board for bench power, not a new portable-camera architecture. [ST UM2953, sections 6.5.1-6.5.2](https://www.st.com/resource/en/user_manual/um2953-stm32c0-nucleo64-board-mb1717-stmicroelectronics.pdf).
+
+
+### Successful USB publication and standalone transition
+
+After the separate-supply test, three physical confirmation holds completed USB receipt, Cloudinary upload and Instagram publication. The PC queue records three posted jobs with provider IDs and no errors; private photos and response records stay outside Git. The owner's later hardware photo shows Posted to Instagram on the OLED. The PC worker was stopped before the standalone firmware test; none of those existing posts are being replayed.
+
+The owner now requests operation through an iPhone hotspot without a PC. See [portable setup](portable-setup.md) for direct HTTPS firmware, flash recovery, GPIO5 motor wiring, 5VIN isolation and battery requirements. This supersedes earlier statements that publication is untested, Wi-Fi is only proposed and all service credentials must remain on the PC.

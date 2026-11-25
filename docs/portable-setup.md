@@ -1,0 +1,91 @@
+# Portable ESP32 camera
+
+November 24, 2026: the owner requires operation without a computer. The selected transport is **ESP32 Wi-Fi through an iPhone Personal Hotspot**, calling Cloudinary and PostPeer directly. BLE alone does not provide this uploader with internet; a BLE relay would require separate phone software. Home Wi-Fi also works. Personal Hotspot normally uses the phone's mobile data and requires carrier support. Enable **Allow Others to Join** and **Maximize Compatibility** for the S3's 2.4 GHz Wi-Fi. [Apple hotspot setup](https://support.apple.com/en-ae/guide/iphone/-iph45447ca6/ios), [ESP32 Wi-Fi station mode](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html).
+
+The earlier USB prototype successfully published three owner-confirmed photos through the PC queue. The standalone firmware adds direct HTTPS publishing, local flash storage and GPIO5 haptics. Build and hardware validation are recorded below; portable battery operation must not be inferred from a successful USB-powered network test.
+
+## Why the ESP32 power pin did not run the camera
+
+The owner's actual board photos show **5VIN**, dual USB-C, CH343 and an apparently open **IN-OUT** solder-jumper footprint, matching the YD-ESP32-S3 board layout. The manufacturer's V1.4 schematic puts **D3 between header J1 pin 21 and the internal 5 V rail**, conducting from the header into the board. This blocks USB power from feeding back out to that header unless the parallel IN-OUT link is closed. That is a concrete explanation consistent with the observed failure; the exact clone/revision and voltage remain unmeasured. The earlier advice incorrectly assumed this header supplied USB 5 V. The owner has no multimeter. [Manufacturer schematic](https://github.com/vcc-gnd/YD-ESP32-S3/blob/main/5-public-YD-ESP32-S3-Hardware%20info/YD-ESP32-S3-SCH-V1.4.pdf).
+
+ESP32 3V3 produced brownout resets with the camera attached. The purported ESP32 5V connection produced zero register reads. Powering camera VCC from the separate STM32 USB 5V supply restored register communication, capture, filters and publication. This does not establish the camera's current draw or the ESP32 regulator rating. See the [bench evidence](bench-software.md#separate-stm32-usb-supply).
+
+For portable power, feed the camera and ESP32 from **the same regulated 5 V source in separate branches**. The camera does not need to draw through an ESP32 power header. Keep the STM supply for the current software test until a suitable common supply is ready.
+
+```text
+One regulated 5 V output ----+---- ESP32 5VIN
+                            +---- Arducam VCC
+Supply GND -----------------+---- ESP32 GND ---- camera GND
+ESP32 3V3 ----------------------- OLED VCC
+```
+
+Do this with USB and batteries disconnected. When using external 5VIN power, disconnect the computer USB power connection and the STM camera supply; do not join independent supply outputs. Do not bridge unidentified solder pads. A USB-fed output modification is separate from feeding this pin as an input. [Board manufacturer's hardware files](https://github.com/vcc-gnd/YD-ESP32-S3/tree/main/5-public-YD-ESP32-S3-Hardware%20info).
+
+## Existing batteries and missing power hardware
+
+The owner has multiple **XMY 102050, 3.7 V, 1000 mAh, 3.7 Wh** batteries and connector-to-wire leads. Cell protection, chemistry/charge limits, maximum discharge current and connector polarity have not been independently verified. The numbers printed on the pack do not establish those limits. Use one cell for the prototype; do not wire loose packs in series or parallel.
+
+The leads are only connections. A conventional single-cell 3.7 V LiPo reaches 4.2 V when charged: direct connection to ESP32 3V3 can overvoltage it, while direct connection to 5VIN is not a regulated 5 V supply. The board is not a verified LiPo charger. [Battery voltage](https://learn.adafruit.com/li-ion-and-lipoly-batteries/voltages), [protection requirements](https://learn.adafruit.com/li-ion-and-lipoly-batteries/protection-circuitry).
+
+| Required function | Selection requirement |
+| --- | --- |
+| USB charger | For the exact single-cell chemistry/charge voltage; adjustable charge current no higher than the pack's specified limit |
+| Protection | Undervoltage cutoff, overcharge, overcurrent/short-circuit protection; verify whether the pack already has it |
+| Boost regulator | Regulated 5 V; target at least 1 A output capability for bench headroom, then measure actual combined load and transients |
+| Power path/load sharing | Required if the camera should operate while charging; a basic charger board alone does not provide this or a 5 V boost |
+| Switch, connections and enclosure | Correct battery polarity, strain relief, insulated conductors and protection of the pouch from puncture |
+
+An integrated charger/protection/boost board can supply these functions, but its actual specifications must be checked; “TP4056 board” alone does not imply load sharing or 5 V output. A 5 V, 1 A load could require over 1.5 A from a low battery, so 1000 mAh capacity alone does not establish sufficient current capability. No module purchase or battery connection is authorized by a guessed rating. No new parts have been purchased.
+
+The quickest power test uses the **already-owned USB power bank**, followed by a suitable 5 V breakout/distribution connection for the two branches above. Its connector, output rating and low-load cutoff remain to be checked. This avoids experimenting with raw cells before charging/protection hardware exists. As an illustration only, 3.7 Wh at 85% conversion efficiency and a measured average 2 W load would give about 1.6 hours; actual runtime, sleep current and wake behavior are unmeasured.
+
+## V919 vibration module
+
+The owner confirms a module marked **Vibration Motor V919** with **IN/VCC/GND**, not a bare two-wire motor. The V919 supplier lists a 3.3-5 V supply and separate digital/PWM input. Start at 3.3 V. Match labels, not header order. [V919 specification](https://sfelectronica.es/products/modulo-motor-vibracion).
+
+| V919 label | ESP32 connection |
+| --- | --- |
+| IN | GPIO5 |
+| VCC | 3V3 |
+| GND | Common GND |
+
+Disconnect both USB supplies before wiring. GPIO5 controls the module's driver; it does not power the motor winding. GPIO6 remains the grounded button junction and must stay INPUT. Firmware holds GPIO5 LOW and emits two 120 ms pulses only after a confirmed Instagram publication. Receiving a photo, uploading to Cloudinary, or an HTTP 202 is not success. The explicit USB command `HAPTIC_TEST` is a bench motor test and does not publish anything. Physical motor operation/current are not yet verified.
+
+## Provision and operate
+
+Keep real settings in ignored `.env`. Existing service credentials and the selected PostPeer account are reused. Set `WIFI_SSID` and `WIFI_PASSWORD`; `scripts/provision-device.py` generates `CAMERA_LOCAL_PASSWORD` if missing. `HAPTIC_ENABLED=false` disables the motor. Then, with the PC bridge stopped and the camera in Ready/Saved state:
+
+```powershell
+.\scripts\build-firmware.ps1
+# Flash the built application using the established backup/hash-verification workflow.
+.\.venv\Scripts\python.exe scripts/provision-device.py --port COM11
+```
+
+The provisioning script sends settings over physical USB without printing them; the firmware stores them in its NVS settings and restarts. Keys are absent from source/Git, but **NVS is not encrypted** on this prototype: physical flash access can recover them. The former PC-only credential restriction is superseded for this own-device standalone experiment. A hosted relay and device-specific credentials remain a future alternative. HTTPS uses the core's built-in trusted CA bundle, hostname validation and a synchronized clock; no insecure TLS or credential redirects are allowed.
+
+After configuration, the ESP32 uses Wi-Fi automatically; the PC publisher is unnecessary and should remain stopped during standalone tests. Until provisioned, USB transfer remains available. A boot-time/read-only API check verifies PostPeer authentication, the selected Instagram integration and Cloudinary ping. USB power during this test does not mean the computer is performing the upload.
+
+Controls remain: **press to capture, short release to cycle filters, fresh 1.5-second hold to confirm**. Confirmation stores the original, selected JPEG and job record before publishing. Only the selected JPEG is uploaded. One pending job blocks another capture until it posts; failures keep the files, and a fresh hold retries the same job. Account mismatches block upload. Authoritative provider failures require checking PostPeer; retries do not silently create a new post.
+
+The existing 0x610000/0x9E0000 storage partition is used as LittleFS. Firmware initializes it only if every byte is erased; mount failure on a nonblank partition never triggers automatic formatting. Existing photos are never automatically deleted. Posting retries reuse a persisted payload and idempotency key, and known post IDs are polled after restart. The provider documents nonexpiring project-scoped keys. [PostPeer idempotency](https://www.postpeer.dev/docs/posts/create-post).
+
+After Wi-Fi connects, serial output reports a local `http://.../` address. Open it from the iPhone, sign in as **camera** using `CAMERA_LOCAL_PASSWORD` from `.env`, download the full-resolution originals, and explicitly remove posted captures to free space. The page uses HTTP on the trusted local hotspot, not a public internet endpoint; do not expose it through port forwarding. Deletion requires authentication and a form token and refuses the pending capture. Internal flash holds only a few large photos; it is not a replacement for the owned 64 GB card. Unconfirmed reviews remain in RAM and are lost on power-off.
+
+## Validation and limits
+
+The USB path has three successful publications recorded in the private PC queue; the owner's photo also shows Posted to Instagram. The new native checks cover pending versus published/failed provider responses and stable retry payloads, alongside existing controls, filter and JPEG tests. The standalone build passed (about 1.38 MB application and 76,684 bytes static RAM), and an application-only write passed device hash verification. Camera startup and all PSRAM image buffers still pass. USB provisioning saved the supplied hotspot/service settings and restart loaded them. The first Wi-Fi attempt triggered `E BOD: Brownout detector was triggered`; no Wi-Fi API/publication success is claimed yet. A direct computer USB port/alternate cable test has been requested while retaining STM camera power. Brownout protection is enabled. Flash recovery with a queued photo, phone downloads and physical haptics still need hardware tests.
+
+The current stage does not establish battery safety/rating, measured runtime, low-power sleep or BLE phone provisioning. Those remain separate work after direct Wi-Fi publication and the common power supply are validated.
+
+## MacBook handoff: November 25
+
+The owner requested committing this increment before moving computers. Hardware testing stops here; the requested direct-port/alternate-cable test has **not** been performed.
+
+- The ESP32 currently has the standalone application, with hotspot and service settings saved in NVS. Those settings survive unplugging. Flash verification, camera startup and provisioning passed; Wi-Fi caused a recorded brownout before a successful API check. The latest source also adds `NETSTATUS` and disconnect-reason/storage diagnostics; that diagnostic-only follow-up was compiled but **not flashed** before handoff.
+- Keep camera VCC on STM32 USB 5V, shared ground, OLED VCC on ESP32 3V3. Reconnect STM32 power before ESP32 power. The next useful test is ESP32 USB from the MacBook with a good cable, leaving the SPI wiring unchanged. Keep iPhone hotspot enabled with Maximize Compatibility. Do not disable brownout protection. No raw battery or IN-OUT solder modification has been tested.
+- The Windows PC USB publisher is stopped. Three earlier confirmed photos are already posted; do not recreate/replay them as new jobs. Standalone photo upload, power-loss recovery, phone downloads and physical motor feedback remain unverified.
+- `.env`, private photos/SQLite queue, flash backups and generated builds are ignored and will **not** arrive with `git pull`. Preserve/copy `.env` privately if needed for rebuilding or provisioning; do not commit it. The provisioned board does not need another copy of the credentials just to boot. The pre-change 16 MiB flash backup and the working USB-only application remain on the Windows machine under `private/`.
+- Recreate the Python environment on macOS using `python3 -m venv .venv`, activate it, and install `requirements.txt`. Discover the serial port with `python -m serial.tools.list_ports`; use the actual `/dev/cu...` device instead of COM11. `scripts/provision-device.py --port ...` is cross-platform, but re-provisioning is not required unless settings change.
+- `scripts/build-firmware.ps1` and `scripts/test-firmware.ps1` are still Windows-oriented; no macOS build was tested. Use the pinned Arduino CLI/core/library versions recorded in [bench software](bench-software.md), including ArduinoJson 7.4.3. The Arducam `void` SPI-wrapper compatibility patch is still needed; the Windows `cmd /c call` prelink workaround does not apply on macOS. Preserve the 16 MB/OPI PSRAM/3 MB application partition settings and the existing NVS/photo partition when flashing.
+
+Resume by reading this record and the current board log, rather than treating the firmware build as proof of a completed portable camera.

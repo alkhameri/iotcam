@@ -33,7 +33,7 @@ directories:
         if ($LASTEXITCODE) { throw 'Index download failed' }
         & $cli core install esp32:esp32@4.0.0 --config-file build/arduino-cli.yaml
         if ($LASTEXITCODE) { throw 'ESP32 core installation failed' }
-        & $cli lib install 'Adafruit BusIO@1.17.4' 'Adafruit GFX Library@2.0.0' 'Adafruit SSD1306@2.5.17' 'JPEGDEC@1.8.5' 'bb_spi_lcd@2.9.10' 'JPEGENC@1.1.0' 'Arducam_Mega@3.0.0' --config-file build/arduino-cli.yaml
+        & $cli lib install 'Adafruit BusIO@1.17.4' 'Adafruit GFX Library@2.0.0' 'Adafruit SSD1306@2.5.17' 'JPEGDEC@1.8.5' 'bb_spi_lcd@2.9.10' 'JPEGENC@1.1.0' 'Arducam_Mega@3.0.0' 'ArduinoJson@7.4.3' --config-file build/arduino-cli.yaml
         if ($LASTEXITCODE) { throw 'Library installation failed' }
     }
     # Arducam 3.0.0 returns SPI.begin() from a void wrapper; ESP32 returns bool.
