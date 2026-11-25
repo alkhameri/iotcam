@@ -18,6 +18,7 @@
 
 constexpr int ButtonPin=4, ButtonGroundPin=6, SdaPin=8, SclPin=9;
 constexpr int CsPin=10, MosiPin=11, SckPin=12, MisoPin=13;
+constexpr uint32_t CameraSpiHz=8000000; // Vendor-recommended mode-0 clock.
 constexpr size_t OriginalCapacity=2560*1024, PostingCapacity=1536*1024;
 Adafruit_SSD1306 oled(128,64,&Wire,-1);
 Arducam_Mega* camera=nullptr;
@@ -54,6 +55,18 @@ void error(const char* message) {
   show("Error",message);
 }
 bool fail(const char* message) { error(message); return false; }
+uint8_t cameraDiagnostics(const char* stage) {
+  auto* instance=camera->getCameraInstance();
+  auto read=instance->arducamCameraOp->readReg;
+  uint8_t id=read(instance,0x40);
+  Serial.printf("DIAG camera %s id=%02x state=%02x fifo=%02x%02x%02x lowPower=%u\n",stage,
+                id,read(instance,0x44),read(instance,0x47),read(instance,0x46),read(instance,0x45),
+                unsigned(instance->lowPowerMode));
+  return id;
+}
+bool isMega5MP(uint8_t id) {
+  return id==SENSOR_5MP || id==SENSOR_5MP_1 || id==SENSOR_5MP_2;
+}
 int decodedBlock(JPEGDRAW* block) {
   for(int y=0;y<block->iHeight && block->y+y<decodeHeight;++y) {
     for(int x=0;x<block->iWidthUsed && block->x+x<decodeWidth;++x) {
@@ -119,9 +132,13 @@ bool capture() {
   previewReady=false;
   originalSize=postingSize=0;
   show("Capturing 5 MP...");
-  SPI.beginTransaction(SPISettings(8000000,MSBFIRST,SPI_MODE0));
+  SPI.beginTransaction(SPISettings(CameraSpiHz,MSBFIRST,SPI_MODE0));
+  if(!isMega5MP(cameraDiagnostics("before"))) {
+    SPI.endTransaction(); return fail("Camera SPI/power");
+  }
   CamStatus status=camera->takePicture(CAM_IMAGE_MODE_WQXGA2,CAM_IMAGE_PIX_FMT_JPG);
   uint32_t size=camera->getTotalLength();
+  cameraDiagnostics("after");
   Serial.printf("DIAG capture status=%d bytes=%u\n",int(status),unsigned(size));
   if(status!=CAM_ERR_SUCCESS || size<4 || size>OriginalCapacity) {
     SPI.endTransaction(); return fail("Camera length/status");
@@ -201,11 +218,30 @@ void setup() {
   if(!original || !posting || !pixels) { error("PSRAM allocation"); return; }
   SPI.begin(SckPin,MisoPin,MosiPin,CsPin);
   camera=new Arducam_Mega(CsPin);
-  SPI.beginTransaction(SPISettings(8000000,MSBFIRST,SPI_MODE0));
+  // The vendor constructor leaves this flag uninitialized; capture polls consult it.
+  camera->getCameraInstance()->lowPowerMode=CAM_POWER_MODE_NORMAL;
+  SPI.beginTransaction(SPISettings(CameraSpiHz,MSBFIRST,SPI_MODE0));
+  // Match the vendor reset/idle sequence before judging the sensor ID. Bound
+  // this first wait so a disconnected/unpowered camera shows an error.
+  auto* instance=camera->getCameraInstance();
+  instance->arducamCameraOp->writeReg(instance,0x07,0x40);
+  uint32_t resetStarted=millis();
+  bool cameraIdle=false;
+  while(uint32_t(millis()-resetStarted)<5000) {
+    if((instance->arducamCameraOp->readReg(instance,0x44)&0x03)==0x02) {
+      cameraIdle=true; break;
+    }
+    feedWatchdog(); delay(2);
+  }
+  uint8_t resetSensor=cameraDiagnostics("reset");
+  if(!cameraIdle || !isMega5MP(resetSensor)) {
+    SPI.endTransaction(); error("Camera SPI/power"); return;
+  }
   CamStatus status=camera->begin();
   uint8_t sensor=camera->getCameraInstance()->cameraId;
+  cameraDiagnostics("boot");
   SPI.endTransaction();
-  if(status!=CAM_ERR_SUCCESS || (sensor!=SENSOR_5MP && sensor!=SENSOR_5MP_1 && sensor!=SENSOR_5MP_2)) {
+  if(status!=CAM_ERR_SUCCESS || !isMega5MP(sensor)) {
     error("5MP Mega not found"); return;
   }
   Serial.printf("READY Mega sensor=0x%02x PSRAM=%u\n",sensor,unsigned(esp_psram_get_size()));
