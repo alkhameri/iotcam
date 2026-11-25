@@ -15,12 +15,14 @@
 #include <esp_psram.h>
 #include <SHA2Builder.h>
 #include "controls.h"
+#include "buffers.h"
 #include "portable.h"
 
 constexpr int ButtonPin=4, ButtonGroundPin=6, SdaPin=8, SclPin=9;
 constexpr int CsPin=10, MosiPin=11, SckPin=12, MisoPin=13;
 constexpr uint32_t CameraSpiHz=8000000; // Vendor-recommended mode-0 clock.
-constexpr size_t OriginalCapacity=2560*1024, PostingCapacity=1536*1024;
+using buffers::OriginalCapacity;
+using buffers::PostingCapacity;
 Adafruit_SSD1306 oled(128,64,&Wire,-1);
 Arducam_Mega* camera=nullptr;
 JPEGDEC decoder;
@@ -143,8 +145,12 @@ bool capture() {
   uint32_t size=camera->getTotalLength();
   cameraDiagnostics("after");
   Serial.printf("DIAG capture status=%d bytes=%u\n",int(status),unsigned(size));
-  if(status!=CAM_ERR_SUCCESS || size<4 || size>OriginalCapacity) {
-    SPI.endTransaction(); return fail("Camera length/status");
+  if(status!=CAM_ERR_SUCCESS) {
+    SPI.endTransaction(); return fail("Camera capture failed");
+  }
+  if(!buffers::validCaptureSize(size)) {
+    Serial.printf("DIAG camera length=%u capacity=%u\n",unsigned(size),unsigned(OriginalCapacity));
+    SPI.endTransaction(); return fail(size>OriginalCapacity ? "Camera JPEG too large" : "Camera JPEG empty");
   }
   uint32_t offset=0;
   while(offset<size) {
@@ -230,8 +236,10 @@ void setup() {
   if(!psramFound() || esp_psram_get_size()<8*1024*1024) { error("8MB PSRAM required"); return; }
   original=static_cast<uint8_t*>(ps_malloc(OriginalCapacity));
   posting=static_cast<uint8_t*>(ps_malloc(PostingCapacity));
-  pixels=static_cast<uint16_t*>(ps_malloc(photo::MaxDecodeWidth*photo::MaxDecodeHeight*2));
+  pixels=static_cast<uint16_t*>(ps_malloc(buffers::PixelBytes));
   if(!original || !posting || !pixels) { error("PSRAM allocation"); return; }
+  Serial.printf("DIAG buffers original=%u posting=%u freePSRAM=%u\n",
+                unsigned(OriginalCapacity),unsigned(PostingCapacity),unsigned(ESP.getFreePsram()));
   SPI.begin(SckPin,MisoPin,MosiPin,CsPin);
   camera=new Arducam_Mega(CsPin);
   // The vendor constructor leaves this flag uninitialized; capture polls consult it.

@@ -11,6 +11,7 @@
 #undef MOTOLONG
 #include <JPEGENC.h>
 #include "../firmware/iotcam/controls.h"
+#include "../firmware/iotcam/buffers.h"
 
 static std::vector<uint16_t> pixels(photo::MaxDecodeWidth*photo::MaxDecodeHeight);
 static int width, height;
@@ -144,8 +145,15 @@ int main(int argc,char** argv) {
   assert(argc==3);
   std::ifstream file(argv[1],std::ios::binary);
   std::vector<uint8_t> original((std::istreambuf_iterator<char>(file)),{});
+  // Enforce the actual camera buffer limit, which the old codec-only test missed.
+  assert(buffers::validCaptureSize(original.size()));
+  assert(buffers::validCaptureSize(2805792)); // November 25 rejected captures.
+  assert(buffers::validCaptureSize(2846752));
+  assert(buffers::validCaptureSize(buffers::OriginalCapacity));
+  assert(!buffers::validCaptureSize(buffers::OriginalCapacity+1));
+  assert(!buffers::validCaptureSize(3));
   const auto immutable=original;
-  std::vector<uint8_t> output(1536*1024), previous;
+  std::vector<uint8_t> output(buffers::PostingCapacity), previous;
   std::vector<uint8_t> preview(72*54);
   JPEGDEC decoder;
   JPEGENC encoder;
