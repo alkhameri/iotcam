@@ -118,4 +118,10 @@ After the owner reconnected, the Mac again enumerated `303A:1001` native USB, no
 - In the approximately 38-second check, no brownout appeared, but Wi-Fi remained disconnected: reason **201 (`NO_AP_FOUND`)**, interspersed with **36 (`STA_LEAVING`)** during reconnect activity. `wifi=6 clock=0`; no API authentication or standalone publication passed. Reason names were checked against the installed ESP32 core's ESP-IDF headers. Keep the phone's Personal Hotspot page open with Allow Others to Join and Maximize Compatibility enabled for the next check.
 - No new photo was captured/published and no motor test was run. V919 remains unwired because the owner lacks jumpers. Camera VCC stays on the owner's working ESP32 3V3 connection; STM32 remains removed. This short startup observation does not measure supply margin under capture plus Wi-Fi load.
 
-Private backup and serial logs stay outside Git. The PC publisher remains stopped. Next: establish hotspot visibility, pass `NETCHECK`, then have the owner capture/review and physically confirm a new photo.
+Private backup and serial logs stay outside Git. The PC publisher remains stopped. Hotspot connectivity subsequently passed as recorded below.
+
+## Hotspot and service checks: November 25
+
+After the owner enabled the iPhone hotspot, native USB `NETSTATUS` reported `configured=1 wifi=3 storage=1 pending=0 clock=1` and RSSI between -32 and -36 dBm in the initial samples. `NETCHECK` completed with **WiFi/API ready**. This means the ESP32 connected to Wi-Fi, synchronized its clock, authenticated to PostPeer, found the configured Instagram integration, and passed Cloudinary's authenticated ping. Existing device NVS settings were reused; no re-provisioning or firmware change was needed. The earlier `NO_AP_FOUND` condition no longer appeared in this check.
+
+These were read-only service checks through the camera's own Wi-Fi; the Mac provided USB power and diagnostics, with no PC publisher running. They do not establish successful image upload or Instagram publication. The next test is a physical capture, filter review and fresh 1.5-second confirmation hold by the owner. The V919 remains disconnected. Private serial logs stay under ignored `private/diagnostics/`.
