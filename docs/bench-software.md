@@ -15,6 +15,8 @@ python3 -m venv .venv
 .venv/bin/python scripts/build-firmware.py --install
 # Subsequent builds reuse the project-local installation.
 .venv/bin/python scripts/build-firmware.py
+# For the ESP32 native USB connector used by the current Mac session:
+.venv/bin/python scripts/build-firmware.py --console native-usb
 # Python queue tests, native controls/publication tests and real JPEG export checks.
 .venv/bin/python scripts/test-firmware.py
 # List serial devices without opening a receiver or publishing anything.
@@ -22,6 +24,8 @@ python3 -m venv .venv
 ```
 
 The Python scripts resolve paths relative to the repository, so they also work when invoked from another directory. CLI archives come from the [official pinned Arduino release](https://github.com/arduino/arduino-cli/releases/tag/v1.6.0), with its SHA-256 checked before extracting the executable. All toolchains, native binaries, synthetic JPEGs and firmware stay under ignored `build/`; the application also gets a `.bin.sha256` sidecar. `--sketch spi_probe` builds the diagnostic separately in `build/spi-probe/`. Neither script flashes, formats storage, provisions settings or runs a publisher. The build preserves 16 MB flash, OPI PSRAM and the existing partition scheme. Linux uses the same scripts but requires separate validation; Windows retains the PowerShell scripts below.
+
+The default `--console uart` sends application logs, commands, provisioning and fallback photo transfers through UART0/CH343. `--console native-usb` instead enables hardware CDC/JTAG with CDC on boot and writes separate artifacts under `build/firmware-nativeusb/` (or `build/spi-probe-nativeusb/`). This matches the observed `303A:1001` native device at `/dev/cu.usbmodem101`; it does not turn that connector into a CH343 bridge. The native build is now installed on the Mac-connected prototype. No indefinite USB-host wait is added. Camera pins, PSRAM, flash layout and standalone Wi-Fi behavior are unchanged; switching console transport requires an application update. See the [hardware validation](portable-setup.md#native-usb-console-validation-november-25).
 
 Ignored `.env`, photos, queue databases and flash backups do not arrive with Git. This Mac checkout initially has none of them. The already-provisioned ESP32 can boot with its NVS settings; do not create replacement credentials or re-provision just to build. Copy private settings/backups privately from Windows if needed. Use the actual `/dev/cu...` port instead of COM11, and stop any serial monitor before flashing or provisioning. Keep the PC publisher stopped during standalone testing.
 
@@ -68,7 +72,7 @@ Posting copies remain hosted after success; Cloudinary cleanup/quota monitoring 
 
 ## Serial protocol
 
-921600 baud, 8N1, UART0 through the CH343 bridge. Each confirmed transfer begins with `IOTCAM1 ` and a single JSON line (maximum 2048 bytes). Fields: 32-hex `id`, `confirmed: true`, `filter`, `original_size`, `posting_size`, `original_sha256`, `posting_sha256`. Exactly the original bytes then posting bytes follow, then a newline. Limits: 4 MiB per image, original 2592 x 1944 (or the Mega revision's 2592 x 1936), posting 1080 x 810 JPEG.
+921600 baud, 8N1, UART0 through the CH343 bridge by default; the native-USB build uses the ESP32 hardware CDC port with the same protocol. Each confirmed transfer begins with `IOTCAM1 ` and a single JSON line (maximum 2048 bytes). Fields: 32-hex `id`, `confirmed: true`, `filter`, `original_size`, `posting_size`, `original_sha256`, `posting_sha256`. Exactly the original bytes then posting bytes follow, then a newline. Limits: 4 MiB per image, original 2592 x 1944 (or the Mega revision's 2592 x 1936), posting 1080 x 810 JPEG.
 
 The receiver verifies lengths, SHA-256 and JPEG decoding before committing. `RECEIVED ID` means stored on PC, not posted. `POSTED ID`, `FAILED ID`, or `PAUSED ID` reports subsequent publishing state. Retrying the same immutable transfer is safe; different content using an existing ID is rejected. No service credentials travel over this serial protocol. A future network receiver needs separate device authentication and transport security.
 
@@ -87,7 +91,7 @@ This compiles only. It does not open the serial port, erase flash, upload firmwa
 
 Pinned tools: Arduino CLI 1.6.0; ESP32 Arduino core 4.0.0; Arducam_Mega 3.0.0; Adafruit SSD1306 2.5.17, GFX 2.0.0, BusIO 1.17.4; JPEGDEC 1.8.5; JPEGENC 1.1.0; bb_spi_lcd 2.9.10; ArduinoJson 7.4.3. The sketch explicitly initializes the vendor camera instance's `lowPowerMode` flag, which its constructor leaves unset even though capture polling reads it. A 1 MHz diagnostic trial did not establish successful startup; SPI is restored to the vendor-recommended 8 MHz. A five-second reset/idle preflight now precedes sensor-ID validation and vendor initialization. This shows a camera SPI/power error on timeout instead of entering the vendor's unbounded first wait; later vendor waits remain covered by the task watchdog. Both build scripts fix Arducam's `void` SPI wrapper returning the boolean result of `SPI.begin()` in their local downloaded copies. The already-initialized SPI bus retains GPIO12/13/11. The Windows script also adds `cmd /c call` to core 4.0.0's prelink batch invocation so paths containing spaces work; that Windows-only fix is not applied on macOS/Linux. All patches affect only ignored downloaded dependencies. [Arducam source](https://github.com/ArduCAM/Arducam_Mega), [ESP32 Arduino source](https://github.com/espressif/arduino-esp32), [JPEG decoder](https://github.com/bitbank2/JPEGDEC), [JPEG encoder](https://github.com/bitbank2/JPEGENC).
 
-Target: ESP32-S3, quad 16 MB flash, octal PSRAM, UART0/CH343 serial (USB CDC-on-boot disabled), 3 MB app/9.9 MB FAT partition layout. The sketch does not mount or format the FAT region. It verifies 8 MB PSRAM, scans OLED addresses 0x3C/0x3D and checks the Mega 5 MP sensor ID. Missing hardware/allocation errors stop capture. A 15-second task watchdog bounds vendor camera operations that otherwise wait indefinitely; a watchdog reset can lose a photo still in PSRAM.
+Target: ESP32-S3, quad 16 MB flash, octal PSRAM, 3 MB app/9.9 MB FAT partition layout. UART0/CH343 is the default console; the Mac native-USB option is described above. The original USB-only sketch did not mount the FAT region; standalone firmware uses it as LittleFS and only formats wholly erased storage, as documented in [portable setup](portable-setup.md). It verifies 8 MB PSRAM, scans OLED addresses 0x3C/0x3D and checks the Mega 5 MP sensor ID. Missing hardware/allocation errors stop capture. A 15-second task watchdog bounds vendor camera operations that otherwise wait indefinitely; a watchdog reset can lose a photo still in PSRAM.
 
 | State | One button on GPIO4 | Display |
 | --- | --- | --- |

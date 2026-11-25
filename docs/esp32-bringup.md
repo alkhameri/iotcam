@@ -12,6 +12,8 @@ Updated November 25, 2026. Active hardware is ESP32-S3 N16R8, Mega 5 MP and SSD1
 
 The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner subsequently confirmed camera, display and one-button wiring November 24 and authorized flashing. The camera application is restored after the temporary SPI probe; startup, physical capture and filter previews passed November 24 with the separate STM32 camera supply; the November 25 power correction below supersedes that supply. See the [flash and validation record](bench-software.md#first-flash-november-24-2026).
 
+The November 25 Mac connection instead enumerates the ESP32's **native USB 303A:1001** at `/dev/cu.usbmodem101`. A native-console application is now installed for logs and commands on that connector, after a full backup and application-only update. Use [the current validation record](portable-setup.md#native-usb-console-validation-november-25); the default build still targets UART0/CH343. Identify the active port by its enumerated device, not connector orientation alone.
+
 ## Wiring
 
 Unplug both boards' USB cables while wiring. These are **GPIO numbers / board labels**, not physical header positions. Use short wires and common ground. This is an S3 allocation, not the older ESP32 GPIO18/19/23 example.

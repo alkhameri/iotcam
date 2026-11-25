@@ -6,7 +6,7 @@ Build a Wi-Fi/BLE camera with at least 4 MP originals, local photo filters, prev
 
 Start with the [wiring and account setup guide](docs/esp32-bringup.md). [bom.csv](bom.csv) records the active hardware. The former $39 Nordic allowance is preserved in [bom-nordic-reference.csv](bom-nordic-reference.csv) and the [Nordic reference list](docs/nordic-parts-list.md); it is no longer the next shopping list.
 
-For the November 25 MacBook continuation, use the [Mac setup/build/test commands](docs/bench-software.md#macbook-setup) and the [resumption record](docs/portable-setup.md#macbook-build-validation-november-25). The firmware and offline tests now pass on Apple Silicon. Current power and network test evidence is recorded in the portable guide; a build alone does not validate operation on hardware.
+For the November 25 MacBook continuation, use the [Mac setup/build/test commands](docs/bench-software.md#macbook-setup) and the [native USB validation record](docs/portable-setup.md#native-usb-console-validation-november-25). Firmware and offline tests pass on Apple Silicon. A native-USB console build is now flashed with settings and photo storage preserved; camera/PSRAM startup passes, while hotspot connection currently reports no access point found. Current power and network evidence is recorded in the portable guide; a build alone does not validate operation on hardware.
 
 ## What exists
 

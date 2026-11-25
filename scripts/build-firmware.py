@@ -81,6 +81,8 @@ def main():
     parser.add_argument("--install", action="store_true", help="Install the pinned tools/libraries under ignored build/")
     parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
     parser.add_argument("--sketch", choices=("iotcam", "spi_probe"), default="iotcam")
+    parser.add_argument("--console", choices=("uart", "native-usb"), default="uart",
+                        help="Application Serial transport; UART/CH343 remains the default")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
@@ -114,7 +116,11 @@ def main():
         raise RuntimeError("Unexpected Arducam SPI wrapper version")
     # The Windows cmd /c call prelink workaround must not be applied on macOS/Linux.
     output = BUILD / ("firmware" if args.sketch == "iotcam" else "spi-probe")
-    run_cli("compile", "--jobs", str(args.jobs), "--fqbn", FQBN,
+    fqbn = FQBN
+    if args.console == "native-usb":
+        fqbn = FQBN.replace("CDCOnBoot=default", "USBMode=hwcdc,CDCOnBoot=cdc")
+        output = output.with_name(output.name + "-nativeusb")
+    run_cli("compile", "--jobs", str(args.jobs), "--fqbn", fqbn,
             "--build-path", str(output), str(ROOT / "firmware" / args.sketch))
     binary = output / f"{args.sketch}.ino.bin"
     digest = hashlib.sha256(binary.read_bytes()).hexdigest()

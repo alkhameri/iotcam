@@ -98,9 +98,24 @@ Resume by reading this record and the current board log, rather than treating th
 
 ## MacBook build validation: November 25
 
+This first build-only checkpoint precedes the native-USB update below.
+
 Pulled `a09ed16` into the clean Mac checkout. Added [build-firmware.py](../scripts/build-firmware.py) and [test-firmware.py](../scripts/test-firmware.py); see the [Mac commands](bench-software.md#macbook-setup). Python 3.14.7, Apple clang 21.0.0 and the pinned Arduino CLI/core/libraries were used on arm64. The build script verifies the CLI download digest, applies the existing Arducam compatibility patch locally and preserves the flash/PSRAM/partition options. It does not flash a device.
 
 - Full standalone firmware build passed: **1,381,408 bytes** of the 3,145,728-byte application limit; **76,684 bytes** static internal RAM. Application SHA-256: `4dd42070d7cccf7af0297619ccb2af62c71b9e2d414304d7414a16182e219923`.
 - All **nine Python queue tests** passed with fake services, plus the native publication and controls/codec tests. Both 2592 x 1944 and 2592 x 1936 synthetic originals produced the expected 1080 x 810 JPEGs, distinct presets and exact wrap back to Original.
 - No flash/provision/publisher command was run. Windows private data and `.env` were absent on this Mac; device NVS and photo storage have not been changed. The rebuilt diagnostic application remains unflashed.
 - The Mac enumerated an ESP32 native USB JTAG/serial device at `/dev/cu.usbmodem101` (VID:PID 303A:1001). This firmware has CDC-on-boot disabled and logs through UART0/CH343; use the board's UART USB connector for those logs. A native-USB enumeration alone does not establish camera supply or application startup.
+
+## Native USB console validation: November 25
+
+After the owner reconnected, the Mac again enumerated `303A:1001` native USB, not a CH343 bridge. Opening it initially produced only ROM boot output because the installed application used UART0. The manufacturer reference labels the right connector UART with the antenna up and connectors down, but that layout reference does not override the observed USB device identity. Added the [native console build option](bench-software.md#macbook-setup) to use the working connection.
+
+- Native build passed with the same pinned dependencies: **1,369,588 bytes** application usage and **76,684 bytes** static internal RAM. The binary file is 1,369,744 bytes including image metadata; SHA-256 `982c930418db17428506052b06f8b4473bf3b6c56eefb16d8e23432ad4d20dd1`.
+- Saved a complete **16,777,216-byte** flash backup and SHA-256 manifest under ignored `private/backups/`, with restricted file permissions. The 460800-baud attempt failed before reading; the 115200 attempt succeeded. Confirmed the existing partition table exactly matches the build.
+- Wrote only the application at **0x10000**. Device digest checks passed for the application, the unchanged **0x000000-0x00FFFF** boot/partition/NVS/OTA-data region and the unchanged **0x310000-0xFFFFFF** second application/photo-storage/coredump region, before reboot. No credentials were re-provisioned and no photo partition was erased.
+- Native application output now reports **Mega ID 0x85**, **8,388,608 bytes PSRAM**, and ready flash storage. `NETSTATUS` reports `configured=1 storage=1 pending=0`; saved provisioning was retained. The serial opening also produced a `USB_UART_CHIP_RESET` boot record, so this was not a reset-free observation.
+- In the approximately 38-second check, no brownout appeared, but Wi-Fi remained disconnected: reason **201 (`NO_AP_FOUND`)**, interspersed with **36 (`STA_LEAVING`)** during reconnect activity. `wifi=6 clock=0`; no API authentication or standalone publication passed. Reason names were checked against the installed ESP32 core's ESP-IDF headers. Keep the phone's Personal Hotspot page open with Allow Others to Join and Maximize Compatibility enabled for the next check.
+- No new photo was captured/published and no motor test was run. V919 remains unwired because the owner lacks jumpers. Camera VCC stays on the owner's working ESP32 3V3 connection; STM32 remains removed. This short startup observation does not measure supply margin under capture plus Wi-Fi load.
+
+Private backup and serial logs stay outside Git. The PC publisher remains stopped. Next: establish hotspot visibility, pass `NETCHECK`, then have the owner capture/review and physically confirm a new photo.
