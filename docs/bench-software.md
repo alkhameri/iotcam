@@ -113,7 +113,7 @@ A diagnostic build explicitly initialized the vendor `lowPowerMode` flag, tried 
 
 The owner confirmed camera VCC is connected to 3V3 and that the board has a labeled 5V header. The requested test moves only camera VCC to 5V with USB unplugged, retaining OLED VCC at 3V3 and all signal/ground wiring. After reconnecting, the owner reported Starting camera. The actual camera supply voltage has not been measured. This removes camera load from the board's 3.3 V regulator, but the exact cause of the voltage drop and success of the change still need validation. The PC uploader is stopped during this test; no capture has entered its queue. A subsequent application log showed a watchdog timeout in `cameraBegin` -> `cameraWaitI2cIdle`, rather than a brownout reset. A 4-second passive ROM check showed no brownout messages; this limited observation does not prove the power margin.
 
-The latest diagnostic build restores 8 MHz SPI and performs the vendor reset/idle sequence with a five-second deadline before validating the camera ID. It compiles, all four flashed segments pass hash verification, and a 25-second boot capture records `DIAG camera reset id=00 state=00 fifo=000000 lowPower=0` followed by `ERROR Camera SPI/power`. No READY or watchdog reset appears in that capture. This is a controlled initialization failure, not successful capture. Next steps are to measure voltage at camera VCC/GND and verify the six camera jumpers.
+The latest diagnostic build restores 8 MHz SPI and performs the vendor reset/idle sequence with a five-second deadline before validating the camera ID. It compiles, all four flashed segments pass hash verification, and a 25-second boot capture records `DIAG camera reset id=00 state=00 fifo=000000 lowPower=0` followed by `ERROR Camera SPI/power`. No READY or watchdog reset appears in that capture. This is a controlled initialization failure, not successful capture. The subsequent isolation and separate-supply tests below supersede this failed startup result.
 
 Sources: [Arducam supply specification](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/), [Espressif brownout explanation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/fatal-errors.html#brownout).
 
@@ -137,4 +137,26 @@ The diagnostic build passed (353,289-byte sketch, 24,796-byte static RAM), its a
 
 With the owner-reported 5V camera supply and all camera wires attached, each of GPIO10/11/12 read back LOW when driven LOW and HIGH when driven HIGH at the MCU pads. MISO read 0 with both pull-up and pull-down. Hardware SPI started successfully, but ID/status/test-register reads were all 00 at both speeds and with GPIO-generated SPI. This reproduces the failure without the camera SDK or JPEG pipeline; MCU output feedback does not establish continuity to the camera.
 
-The owner then disconnected only MISO from GPIO13 with USB unplugged and reconnected power. Both MISO checks now read pull-up=1, pull-down=0, demonstrating that the isolated ESP32 input responds. This locates the low level on the attached camera/cable path, without distinguishing intended camera drive, power, cable continuity or component failure. The next requested comparison reconnects MISO and temporarily returns camera VCC to 3V3 with the same diagnostic. No camera captures or publication occurred. Logs remain under ignored `private/`.
+The owner then disconnected only MISO from GPIO13 with USB unplugged and reconnected power. Both MISO checks now read pull-up=1, pull-down=0, demonstrating that the isolated ESP32 input responds. This locates the low level on the attached camera/cable path, without distinguishing intended camera drive, power, cable continuity or component failure. Reconnecting MISO and temporarily returning camera VCC to ESP32 3V3 prevented even this minimal diagnostic from starting: a reset-triggered 115200-baud ROM capture recorded 141 `BROWNOUT_RST` messages in four seconds. No SDK, photo buffers or capture commands were involved. The owner has no multimeter. The ESP32 USB device is downstream of a generic USB 2.0 hub (VID05E3/PID0610); this does not establish whether that hub is external or how it is powered. Logs remain under ignored `private/`.
+
+
+### Separate STM32 USB supply
+
+The owner then connected camera VCC to the owned USB-powered STM32 Nucleo's 5V output with common ground to the ESP32; SPI remained on GPIO10-13 and the OLED remained on ESP32 3V3. Camera VCC is separate from the ESP32 power outputs. Windows enumerated ST-LINK on COM10 and a `NOD_C031C6` mass-storage volume, supporting NUCLEO-C031C6 identification without confirming its printed marking. No firmware was written to the STM32.
+
+Resetting the ESP32 without changing the diagnostic firmware now produced:
+
+```text
+PROBE MISO deselected pullup=1 pulldown=1
+PROBE hardware 1MHz before=85/22 echo55=55 echoAA=aa after=85/22 ms=140
+PROBE hardware 8MHz before=85/22 echo55=55 echoAA=aa after=85/22 ms=139
+PROBE GPIO software SPI before=85/22 echo55=55 echoAA=aa after=85/22 ms=141
+```
+
+All three tests read sensor ID 0x85, idle state 0x22 and the correct test-register echoes. This establishes working bidirectional SPI with the separate supply. The change implicates the earlier power path, but does not distinguish regulator, USB cable/port/hub, connection resistance or an intermittent contact without measurements. Actual voltage/current remain unmeasured.
+
+The preserved main application passed its local SHA-256 check, was restored at 0x10000, and passed device flash hash verification. Its boot log reported `DIAG camera boot id=85 state=22 fifo=000000 lowPower=0` and `READY Mega sensor=0x85 PSRAM=8388608`. The temporary probe is no longer installed. The PC receiver was restarted with `--publish` and an empty queue.
+
+A physical shutter press then produced a **2592 x 1944 JPEG, 2,202,531 bytes**, successfully decoded on the ESP32. The 1080 x 810 posting JPEG decoded successfully as well: Original was 95,863 bytes and Rio 100,531 bytes, each followed by its `REVIEW` message. The owner confirms photo preview and filter cycling work. This validates an actual capture/render path, not just startup. Timing, visual color quality, repeated-capture stability and power margin are not measured; long-press transfer and publication remain untested. No image has been uploaded or published. Only an owner's fresh 1.5-second confirmation hold sends a photo to the running PC publisher.
+
+For the NUCLEO-C031C6/MB1717, ST documents USB-powered 5V output on CN6 pin 5 or CN7 pin 18, default JP5 STLK [1-2], and a total 500 mA budget after successful enumeration. Match board labels, share grounds, and keep independent power outputs separate. This is reuse of an owned board for bench power, not a new portable-camera architecture. [ST UM2953, sections 6.5.1-6.5.2](https://www.st.com/resource/en/user_manual/um2953-stm32c0-nucleo64-board-mb1717-stmicroelectronics.pdf).

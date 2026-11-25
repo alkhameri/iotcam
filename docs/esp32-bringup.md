@@ -1,29 +1,29 @@
 # ESP32-S3 wiring and Instagram setup
 
-Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. The [PC uploader](bench-software.md) is implemented and tested with fake services; matching USB bench firmware now implements capture/filter review/confirm and preview; firmware was flashed November 24 and peripheral initialization/PSRAM allocation pass. Capture returned a 0xFFFFFF-byte FIFO length, and later boots repeatedly reported brownout resets. The owner confirms camera VCC is now on the labeled 5V header and OLED VCC on 3V3, and reports all jumpers checked against the vendor diagram; latest reset/idle checks read camera ID/status all 00 and stop with Camera SPI/power. Voltage and wiring checks remain; no photo has been published.
+Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. The [PC uploader](bench-software.md) is implemented and tested with fake services; matching USB bench firmware now implements capture/filter review/confirm and preview; firmware was flashed November 24 and peripheral initialization/PSRAM allocation pass. After capture failures and brownout resets on the ESP32 power path, the owner moved camera VCC to the USB-powered STM32 Nucleo 5V output, sharing ground with the ESP32. OLED VCC stays on ESP32 3V3; the two boards' power outputs are not joined. The unchanged SPI diagnostic then passed at 1/8 MHz and with GPIO-generated SPI. The camera application was restored with hash verification and reached READY with Mega ID 0x85 and all image buffers allocated in 8 MB PSRAM. A 2592 x 1944 JPEG was captured and rendered; the owner confirms photo preview and filter cycling work. Publication and long-term power margin remain untested; actual voltage/current are unmeasured. See the [separate-supply results](bench-software.md#separate-stm32-usb-supply). The PC uploader is running; no photo has been published.
 
 ## Hardware identification
 
 | Item | Evidence | Remaining check |
 | --- | --- | --- |
 | ESP32-S3 N16R8 | Owner marking; esptool 5.6.0 identified S3 revision v0.2, embedded 8 MB PSRAM and 16 MB quad flash on COM11 | Exact carrier/regulator and peripheral current; 8 MB PSRAM detected and all image buffers allocated after flashing |
-| GME12864-11-12-13 V3.22 | Owner marking; manufacturer specifies SSD1306, 128 x 64 monochrome, four-pin I2C, 3.3-5 V module supply | I2C acknowledgment and driver initialization pass; owner can read the error text; preview not validated |
-| Arducam Mega 5 MP | Owner reports purchased and on hand | Sensor ID 0x85 detected; first capture failed; autofocus SKU and successful capture remain unverified; do not buy again |
+| GME12864-11-12-13 V3.22 | Owner marking; manufacturer specifies SSD1306, 128 x 64 monochrome, four-pin I2C, 3.3-5 V module supply | I2C acknowledgment and driver initialization pass; owner confirms text, photo preview and filter cycling work; monochrome only |
+| Arducam Mega 5 MP | Owner reports purchased and on hand | ID 0x85 and 2592 x 1944 capture pass with separate STM32 5V camera supply; autofocus SKU remains unconfirmed; do not buy again |
 
-The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner subsequently confirmed camera, display and one-button wiring November 24 and authorized flashing. The replacement firmware boots successfully; the physical button triggers capture but the first attempt failed. See the [flash and validation record](bench-software.md#first-flash-november-24-2026).
+The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner subsequently confirmed camera, display and one-button wiring November 24 and authorized flashing. The camera application is restored after the temporary SPI probe; startup, physical capture and filter previews now work with the separate STM32 camera supply. See the [flash and validation record](bench-software.md#first-flash-november-24-2026).
 
 ## Wiring
 
-Unplug USB while wiring. These are **GPIO numbers / board labels**, not physical header positions. Use short wires and common ground. This is an S3 allocation, not the older ESP32 GPIO18/19/23 example.
+Unplug both boards' USB cables while wiring. These are **GPIO numbers / board labels**, not physical header positions. Use short wires and common ground. This is an S3 allocation, not the older ESP32 GPIO18/19/23 example.
 
 ### Arducam Mega: six wires, SPI
 
 Hold the camera as shown in Arducam's B0401 connector image, looking into its six-pin socket with the lens on top. The table below follows the image from left to right. These are positions in that view, not ESP32 header positions. The supplied product image does not confirm the owned camera's SKU. [Vendor connector diagram and guide](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-Quick-Start-Guide/#hardware-connection).
 
-| Position in image | Mega label | ESP32-S3 label | Role |
+| Position in image | Mega label | Connection / board label | Role |
 | --- | --- | --- | --- |
-| Leftmost | VCC | Labeled 5V / USB supply | Owner confirms connected; actual voltage unmeasured |
-| Second | GND | GND / G | Common ground |
+| Leftmost | VCC | STM32 Nucleo USB-fed 5V output only | Working bench supply; actual voltage unmeasured |
+| Second | GND | STM32 GND and ESP32 GND / G | Common ground across all three boards |
 | Third | SCK / SCLK | GPIO12 / 12 | Clock |
 | Fourth | MISO | GPIO13 / 13 | Camera to ESP32 |
 | Fifth | MOSI | GPIO11 / 11 | ESP32 to camera |
@@ -31,7 +31,7 @@ Hold the camera as shown in Arducam's B0401 connector image, looking into its si
 
 Match the camera connector view, not wire colors or the opposite end of an unplugged cable. MISO connects to the firmware's MISO GPIO13 and MOSI to MOSI GPIO11; do not cross them. The guide's ESP32 Node column lists default GPIO18/19/23/17, whereas this S3 firmware explicitly uses SCK12/MISO13/MOSI11/CS10. The guide itself says connections depend on the code settings.
 
-The Mega needs no separate camera I2C wires. Use Arducam's **Mega** library, not `esp32-camera`, which serves a different raw-sensor interface. Firmware uses `SPI.begin(12, 13, 11, 10)` and camera CS 10; ensure library initialization preserves these pins. The vendor recommends SPI mode 0 at 8 MHz. A 1 MHz diagnostic trial was inconclusive and the current build restores 8 MHz. Latest reset/idle checks read ID/status/FIFO all 00 and stop with Camera SPI/power; verify camera power and six jumpers before judging SPI speed. [Wiring guide](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-Quick-Start-Guide/), [camera specifications](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/), [timing note](https://cdn.arducam.com/downloads/datasheet/Arducam_MEGA_SPI_Camera_Application_Note.pdf).
+The Mega needs no separate camera I2C wires. Use Arducam's **Mega** library, not `esp32-camera`, which serves a different raw-sensor interface. Firmware uses `SPI.begin(12, 13, 11, 10)` and camera CS 10; ensure library initialization preserves these pins. The vendor recommends SPI mode 0 at 8 MHz. A 1 MHz diagnostic trial was inconclusive and the current build restores 8 MHz. With camera VCC on the separate STM32 5V output, the register probe passes at both speeds and the main application captures successfully at 8 MHz. [Wiring guide](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-Quick-Start-Guide/), [camera specifications](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/), [timing note](https://cdn.arducam.com/downloads/datasheet/Arducam_MEGA_SPI_Camera_Application_Note.pdf).
 
 ### GME12864-11-12-13 V3.22: four wires, I2C
 
@@ -48,7 +48,11 @@ GPIO8-13 are exposed on Espressif's [S3 DevKitC reference](https://docs.espressi
 
 ### Power, controls and storage
 
-The initial 3.3 V camera supply followed Arducam's ESP32 wiring. On November 24, capture reported an invalid 0xFFFFFF-byte FIFO length and a later four-second boot log contained 137 `BROWNOUT_RST` messages. The user subsequently confirms camera VCC is on the labeled 5V pin, OLED VCC on 3V3, and jumpers checked against the vendor image. Always unplug USB before changing wiring. Actual voltage at the camera and jumper continuity have not been measured. The Mega supports 3.3 V/5 V VCC; changing its supply does not authorize 5 V on ESP32 GPIO. Regulator overload, USB voltage drop and wiring faults have not yet been distinguished by measurement. Its specified consumption is up to 1 W, so check the actual board regulator's capacity and rail under camera plus Wi-Fi load. Its spare current is unverified. If inadequate, use a verified external regulated 3.3 V supply for camera VCC, join grounds and leave its output separate from the ESP32's 3V3 output. An owned fixed 3.3 V MP1584EN could serve after output measurement; ownership is not assumed. Never power the camera from GPIO. The Mega also accepts 5 V VCC, but ESP32 GPIO must not receive 5 V. No Nordic TI translators are needed here.
+The initial ESP32 3V3 camera connection produced capture failures and brownout resets; ESP32 5V avoided that reset loop in limited observations but camera registers read 00. The working November 24 bench connection uses the owned USB-powered STM32 Nucleo solely as the camera's 5V source. Leave SPI on the ESP32 GPIOs above and OLED VCC on ESP32 3V3. Connect camera GND, STM32 GND and ESP32 GND together. Camera VCC must connect only to the STM32 5V output: do not join the STM32 and ESP32 5V/3V3 outputs. Unplug both USB cables before changes; when reconnecting, power the STM32/camera before the ESP32 to avoid driving signals into an unpowered camera.
+
+Windows exposes the STM32 board as ST-LINK on COM10 and mass-storage label `NOD_C031C6`, supporting identification as NUCLEO-C031C6; its printed marking is not yet confirmed. For that MB1717 board, ST documents the USB-fed **5V output** at CN6 pin 5 or CN7 pin 18 and default JP5 in STLK position [1-2]. Match the physical board labels; VIN/E5V are supply inputs. ST specifies 500 mA total after successful USB enumeration, including the Nucleo and attached load. Keep the normal STLK configuration when connected to a computer. No STM32 firmware or jumper changes were made. [ST UM2953, sections 6.5.1-6.5.2](https://www.st.com/resource/en/user_manual/um2953-stm32c0-nucleo64-board-mb1717-stmicroelectronics.pdf).
+
+The Mega accepts 3.3 V/5 V VCC and specifies up to 1 W consumption; its SPI signals still use 3.3 V logic. Never apply 5 V to ESP32 GPIO or power the camera from a GPIO. No Nordic TI translators are needed here. The owner has no multimeter: neither supply voltage/current nor the faulty part of the original power path has been measured. The separate supply restored register communication and capture, but does not establish long-term power margin or a final portable supply design. See the [bench results](bench-software.md#separate-stm32-usb-supply).
 
 Use the owner's **one normally-open momentary button**, connecting **GPIO4 to GND**. GPIO5 is unused; no second button is needed.
 
@@ -60,7 +64,7 @@ GPIO4 ---- normally-open button ---- GPIO6 ---- jumper ---- actual GND
 
 GPIO6 is an ordinary GPIO on the ESP32-S3 and unused by the camera/OLED allocation. Firmware explicitly reserves it as **INPUT** with no pull-up, before initializing peripherals. The separate wire to an actual GND header pin provides ground; GPIO6 alone does not. Never configure this grounded GPIO6 as an output HIGH or assign it to another peripheral. This firmware is now flashed. Unplug USB before changing wiring. If replacing it with other firmware, disconnect the ground jumper unless that firmware also keeps GPIO6 as an input; an output HIGH would conflict with the ground connection. [ESP32-S3 GPIO roles and configuration](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/gpio.html).
 
-Use two button terminals that are connected only while pressed; a permanent internal connection would hold GPIO4 low. The owner confirms connection and a physical press reaches capture; filter cycling and long-press confirmation still need a successful photo.
+Use two button terminals that are connected only while pressed; a permanent internal connection would hold GPIO4 low. The owner confirms photo preview and filter cycling work after capture. Long-press transfer/publication still needs validation with a photo the owner chooses to publish.
 
 | Gesture | Behavior |
 | --- | --- |
@@ -112,8 +116,8 @@ Proposed wireless path: **Mega -> ESP32-S3 -> Wi-Fi -> this PC's durable queue -
 
 Account setup and owner-confirmed wiring permitted flashing on November 24. Remaining validation:
 
-1. The [bench firmware](bench-software.md#firmware-and-controls) is built and flashed. PSRAM allocation, readable OLED text and Mega identification pass. Diagnose the first capture failure before validating filters or publishing.
-2. Capture/inspect a 2592 x 1944 JPEG (or 2592 x 1936 for that Mega revision). Validate the implemented capture/review/confirm state machine, 1080 x 810 posting-copy filters and OLED preview. Preserve the original on PC receipt.
+1. The [bench firmware](bench-software.md#firmware-and-controls) is built and flashed. PSRAM allocation, readable OLED text and Mega identification pass. Separate STM32 camera power resolved the observed communication failure; 5 MP capture and filter previews now pass. Validate USB receipt and publication after a deliberate confirmation hold.
+2. The first 2592 x 1944 JPEG and 1080 x 810 posting-copy rendering pass; the owner confirms OLED preview and filter cycling. Check subsequent captures, then preserve the original on PC receipt after confirmation.
 3. Validate the implemented [USB receiver and PC queue](bench-software.md); add an authenticated receiver for the later wireless transport. The USB receiver durably saves captures before acknowledging receipt. Distinguish queued, delivered, posted, failed and needs-login.
 4. Verify the connected PostPeer account, upload the confirmed posting JPEG to Cloudinary, and submit `POST /v1/posts` with a stable `idempotencyKey`. Save `postId` and poll `GET /v1/posts/{postId}`. HTTP 202 can represent pending, publishing or failed; only a confirmed Instagram result means posted. Retry the same request/key after an uncertain timeout; do not create a new post ID locally.
 5. After capture/filter/USB publication works, implement and test Wi-Fi, recovery and sleep. The previous flash is backed up locally; any flash dump may contain secrets and must stay ignored.
