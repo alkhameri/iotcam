@@ -4,7 +4,7 @@
 
 ## Processor roles
 
-In the Linux alternative, the Pi handles camera, image processing, preview, storage, and the experimental Instagram uploader. The nRF7002 DK runs an nRF Connect SDK application for shutter/menu events, BLE setup, and status. The active prototype places capture/control on ESP32-S3 and an official publisher on the PC. The OLED cannot meet color-preview requirements; persistent camera storage and filters remain unfinished.
+In the Linux alternative, the Pi handles camera, image processing, preview, storage, and the experimental Instagram uploader. The nRF7002 DK runs an nRF Connect SDK application for shutter/menu events, BLE setup, and status. The active prototype places capture/control on ESP32-S3 and an official publisher on the PC. The OLED cannot meet color-preview requirements; persistent camera storage remains unfinished. The USB bench firmware implements local posting-copy presets with a monochrome preview, preserving the 5 MP original on PC receipt; full-resolution filtered masters and adjustable controls remain future work. See [bench software](bench-software.md).
 
 ```mermaid
 flowchart LR

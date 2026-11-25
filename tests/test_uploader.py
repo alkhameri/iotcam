@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 import uploader
@@ -131,6 +132,43 @@ class QueueTests(unittest.TestCase):
         self.queue.process_one(self.services)
         self.assertEqual("paused", self.queue.row(capture_id)["state"])
         self.assertEqual([], self.services.uploads)
+        self.assertEqual([], self.services.calls)
+
+    def test_serial_receiver_acknowledges_only_after_durable_acceptance(self):
+        frame = b"IOTCAM1 " + json.dumps(self.meta).encode() + b"\n" + self.original + self.posting + b"\n"
+        stream = io.BytesIO(frame + frame)
+        writes = []
+        queue = self.queue
+
+        class Port:
+            def open(self):
+                pass
+
+            def close(self):
+                pass
+
+            def read_until(self, end, limit):
+                line = stream.readline(limit)
+                if not line:
+                    raise KeyboardInterrupt
+                return line
+
+            def read(self, length):
+                return stream.read(min(137, length)) # Fragmented USB chunks.
+
+            def write(self, data):
+                # A separate connection must see the complete committed blobs at ACK time.
+                other = uploader.Queue(self_path)
+                row = other.row("a" * 32)
+                assert row is not None and row["original"] == QueueTests.original
+                other.db.close()
+                writes.append(data)
+
+        self_path = self.path
+        with patch("serial.Serial", return_value=Port()), self.assertRaises(KeyboardInterrupt):
+            uploader.bridge(queue, self.services, "test", False, "")
+        self.assertEqual([b"RECEIVED " + b"a"*32 + b"\n"] * 2, writes)
+        self.assertEqual(1, len(queue.summary()))
         self.assertEqual([], self.services.calls)
 
 

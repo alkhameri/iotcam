@@ -1,10 +1,10 @@
 # Fast wake, capture, upload, and sleep
 
-**Current decision, November 23, 2026:** the owner is using **ESP32-S3 N16R8, Mega 5 MP and GME12864-11-12-13 OLED**, and accepts Creator for official Instagram publishing. See [setup](esp32-bringup.md) and [active BOM](../bom.csv). Chip/flash identification and read-only account authentication are tested. A PC queue/publisher is now implemented with simulated-service tests; firmware and physical publishing validation remain.
+**Current decision, November 23, 2026:** the owner is using **ESP32-S3 N16R8, Mega 5 MP and GME12864-11-12-13 OLED**, and accepts Creator for official Instagram publishing. See [setup](esp32-bringup.md) and [active BOM](../bom.csv). Chip/flash identification and read-only account authentication are tested. A PC queue/publisher is now implemented with simulated-service tests; USB bench firmware now implements capture/review/confirm and local posting-copy filters; physical validation remains.
 
 November 24: PostPeer replaces the direct Meta app setup; Cloudinary remains the image host. The owner reports camera/OLED wired. Add shutter GPIO4 and filter GPIO5 buttons to GND: capture, cycle preview, then shutter confirms upload. See the current setup guide above.
 
-Current path: camera SPI -> ESP32 -> Wi-Fi -> durable PC queue -> hosted JPEG -> PostPeer publishing. The OLED supplies status/monochrome thumbnails, not color preview. Without the previous LCD's SD socket, camera-side persistent storage needs flash/SD design work. Quick wake, local filters and low standby power remain goals.
+Target wireless path: camera SPI -> ESP32 -> Wi-Fi -> durable PC queue -> hosted JPEG -> PostPeer publishing. The implemented bench transport currently uses USB to the PC. The OLED supplies status/monochrome thumbnails, not color preview. Without the previous LCD's SD socket, camera-side persistent storage needs flash/SD design work. Quick wake, Wi-Fi and low standby power remain goals; local posting-copy filters are implemented but need hardware benchmarks.
 
 Use GPIO8/9 for OLED I2C and GPIO10-13 for SPI, with 3.3 V logic and verified power. Nordic's TI translators and 1.8 V rails are not part of this connection. The PC must remain reachable; receipt and publication are separate states.
 

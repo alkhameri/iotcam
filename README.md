@@ -8,7 +8,7 @@ Start with the [wiring and account setup guide](docs/esp32-bringup.md). [bom.csv
 
 ## What exists
 
-This repository contains design records, BOMs and a [PC uploader](docs/bench-software.md) with a durable local queue, Cloudinary uploads and PostPeer publishing/recovery. The USB receiver is implemented and software tests pass; matching firmware is being prepared. **Nothing has been flashed or posted.** A read-only esptool query on COM11 identified ESP32-S3 revision v0.2, 8 MB embedded PSRAM and 16 MB flash. This is identification, not a camera, memory-allocation or upload test.
+This repository contains design records, BOMs and a [PC uploader](docs/bench-software.md) with a durable local queue, Cloudinary uploads and PostPeer publishing/recovery. Matching ESP32 firmware now implements capture/review/confirm, local posting-copy filters, OLED preview and USB transfer; software tests and the S3 N16R8 build pass. Hardware validation is pending. **Nothing has been flashed or posted.** A read-only esptool query on COM11 identified ESP32-S3 revision v0.2, 8 MB embedded PSRAM and 16 MB flash. This is identification, not a camera, memory-allocation or upload test.
 
 The display family uses four-pin SSD1306 I2C. It can show menus, upload status and a monochrome thumbnail, but cannot satisfy accurate color-filter preview. It has no SD socket; durable offline camera storage still needs implementation and possibly an SD interface. The exact carrier's regulator capacity needs checking.
 
@@ -18,21 +18,21 @@ The display family uses four-pin SSD1306 I2C. It can show menus, upload status a
 flowchart LR
     CAM[Arducam Mega 5 MP] -->|SPI, 3.3 V signals| ESP[ESP32-S3 N16R8]
     ESP -->|I2C| OLED[SSD1306 status and monochrome thumbnail]
-    ESP -->|Wi-Fi upload| PC[Computer: durable queue and publisher]
+    ESP -->|USB after confirmation| PC[Computer: durable queue and publisher]
     PC --> HOST[Cloudinary: posting JPEG URL]
     PC -->|Publish and poll result| PP[PostPeer]
     HOST -->|Fetch posting JPEG| PP
     PP --> IG[Instagram Creator account]
 ~~~
 
-The existing computer hosts the initial uploader and must remain awake and reachable. Cloudinary hosts posting JPEGs; PostPeer provides publishing within the chosen plan's quota. No Pi is needed. The [setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account) covers connecting the Creator account through PostPeer and configuring Cloudinary. Both API credentials passed read-only authentication; the Creator integration is connected and its ID saved locally. Actual publication still needs validation.
+The existing computer hosts the initial USB uploader and must remain awake and connected. Wi-Fi/BLE transport is still planned. Cloudinary hosts posting JPEGs; PostPeer provides publishing within the chosen plan's quota. No Pi is needed. The [setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account) covers connecting the Creator account through PostPeer and configuring Cloudinary. Both API credentials passed read-only authentication; the Creator integration is connected and its ID saved locally. Actual publication still needs validation.
 
 The supplied credentials are saved in ignored .env; [.env.example](.env.example) contains placeholders only. PostPeer/Cloudinary credentials stay in the backend; the device will use Wi-Fi settings and a separate limited upload credential. Keep credentials, sessions, private photos and generated firmware out of Git.
 
 ## Features still to implement and validate
 
 - Capture and retain originals above 4 MP; create a separate posting copy.
-- Apply saturation, contrast, hue, resizing, pixel effects and original Rio/Paris/New York inspired presets locally. Exact proprietary filter matching is not established.
+- Validate the implemented local Original/Rio/Paris/New York/Pixel presets and resizing on hardware. Independently adjustable saturation/contrast/hue and full-resolution filtered masters remain unfinished; proprietary filter matching is not claimed.
 - Show capture/upload status on the OLED; accurate color review needs a suitable screen or host view.
 - Shutter GPIO4 captures once; filter GPIO5 cycles Original/Rio/Paris/New York/Pixel with a monochrome preview; shutter again confirms upload. Both buttons connect to GND.
 - Enqueue only confirmed photos, preserve them through offline periods and power loss, and recover without duplicate publication.
