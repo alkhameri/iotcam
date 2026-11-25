@@ -16,7 +16,7 @@
 #include <SHA2Builder.h>
 #include "controls.h"
 
-constexpr int ButtonPin=4, SdaPin=8, SclPin=9;
+constexpr int ButtonPin=4, ButtonGroundPin=6, SdaPin=8, SclPin=9;
 constexpr int CsPin=10, MosiPin=11, SckPin=12, MisoPin=13;
 constexpr size_t OriginalCapacity=2560*1024, PostingCapacity=1536*1024;
 Adafruit_SSD1306 oled(128,64,&Wire,-1);
@@ -174,6 +174,8 @@ void receiveStatus() {
   }
 }
 void setup() {
+  // GPIO6 is a button-wiring junction tied externally to real GND, not an output.
+  pinMode(ButtonGroundPin,INPUT);
   Serial.begin(921600);
   pinMode(ButtonPin,INPUT_PULLUP); syncButton();
   esp_task_wdt_config_t watchdog={.timeout_ms=15000,.idle_core_mask=0,.trigger_panic=true};

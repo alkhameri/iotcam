@@ -48,6 +48,16 @@ The 3.3 V camera supply follows Arducam's ESP32 wiring. Its specified consumptio
 
 Use the owner's **one normally-open momentary button**, connecting **GPIO4 to GND**. GPIO5 is unused; no second button is needed.
 
+The owner's proposed physical arrangement uses GPIO6 as a junction:
+
+```text
+GPIO4 ---- normally-open button ---- GPIO6 ---- jumper ---- actual GND
+```
+
+GPIO6 is an ordinary GPIO on the ESP32-S3 and unused by the camera/OLED allocation. Firmware explicitly reserves it as **INPUT** with no pull-up, before initializing peripherals. The separate wire to an actual GND header pin provides ground; GPIO6 alone does not. Never configure this grounded GPIO6 as an output HIGH or assign it to another peripheral. No firmware has been flashed yet. Because the existing firmware is unknown, leave the GPIO6-to-GND jumper disconnected for the first flash. After flashing this firmware, unplug USB, add the ground jumper, then reconnect power. This avoids grounding a pin that other firmware might drive HIGH. [ESP32-S3 GPIO roles and configuration](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/gpio.html).
+
+Use two button terminals that are connected only while pressed; a permanent internal connection would hold GPIO4 low. This wiring is proposed, not yet confirmed or electrically tested.
+
 | Gesture | Behavior |
 | --- | --- |
 | Initial press | Capture one photo immediately after debounce |
