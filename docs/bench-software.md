@@ -116,3 +116,9 @@ The owner confirmed camera VCC is connected to 3V3 and that the board has a labe
 The latest diagnostic build restores 8 MHz SPI and performs the vendor reset/idle sequence with a five-second deadline before validating the camera ID. It compiles, all four flashed segments pass hash verification, and a 25-second boot capture records `DIAG camera reset id=00 state=00 fifo=000000 lowPower=0` followed by `ERROR Camera SPI/power`. No READY or watchdog reset appears in that capture. This is a controlled initialization failure, not successful capture. Next steps are to measure voltage at camera VCC/GND and verify the six camera jumpers.
 
 Sources: [Arducam supply specification](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/), [Espressif brownout explanation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/fatal-errors.html#brownout).
+
+### Connector and supply confirmation
+
+The owner subsequently confirmed camera VCC on 5V, OLED VCC on 3V3, and reported every jumper checked against Arducam's B0401 connector image. That reference image orders the camera connector VCC/GND/SCK/MISO/MOSI/CS from left to right; the active firmware maps these to 5V/GND/GPIO12/GPIO13/GPIO11/GPIO10. `SPI.begin` takes SCK/MISO/MOSI/SS in that order, and the source uses exactly 12/13/11/10. Arducam's default ESP32 Node pin choices in the guide are different; use the explicit S3 mapping in [the wiring table](esp32-bringup.md#arducam-mega-six-wires-spi). The product illustration does not establish the owned unit's exact SKU or show its installed cable orientation.
+
+A fresh boot check after this confirmation still reported reset ID/state/FIFO all 00 and Camera SPI/power. No firmware change or reflash was made for this pinout verification. The reported supply selections match the specification, but voltage at the camera, continuity, connector orientation and driver behavior are not independently verified.

@@ -1,6 +1,6 @@
 # ESP32-S3 wiring and Instagram setup
 
-Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. The [PC uploader](bench-software.md) is implemented and tested with fake services; matching USB bench firmware now implements capture/filter review/confirm and preview; firmware was flashed November 24 and peripheral initialization/PSRAM allocation pass. Capture returned a 0xFFFFFF-byte FIFO length, and later boots repeatedly reported brownout resets. Moving camera VCC to the confirmed labeled 5V header was requested; latest reset/idle checks read camera ID/status all 00 and stop with Camera SPI/power. Voltage and wiring checks remain; no photo has been published.
+Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. The [PC uploader](bench-software.md) is implemented and tested with fake services; matching USB bench firmware now implements capture/filter review/confirm and preview; firmware was flashed November 24 and peripheral initialization/PSRAM allocation pass. Capture returned a 0xFFFFFF-byte FIFO length, and later boots repeatedly reported brownout resets. The owner confirms camera VCC is now on the labeled 5V header and OLED VCC on 3V3, and reports all jumpers checked against the vendor diagram; latest reset/idle checks read camera ID/status all 00 and stop with Camera SPI/power. Voltage and wiring checks remain; no photo has been published.
 
 ## Hardware identification
 
@@ -18,14 +18,18 @@ Unplug USB while wiring. These are **GPIO numbers / board labels**, not physical
 
 ### Arducam Mega: six wires, SPI
 
-| Mega label | ESP32-S3 label | Role |
-| --- | --- | --- |
-| VCC | Labeled 5V / USB supply (pending power test) | Initially on 3V3; brownouts observed; unplug USB before moving only this wire |
-| GND | GND / G | Common ground |
-| CS | GPIO10 / 10 | Camera select |
-| MOSI | GPIO11 / 11 | ESP32 to camera |
-| SCK / SCLK | GPIO12 / 12 | Clock |
-| MISO | GPIO13 / 13 | Camera to ESP32 |
+Hold the camera as shown in Arducam's B0401 connector image, looking into its six-pin socket with the lens on top. The table below follows the image from left to right. These are positions in that view, not ESP32 header positions. The supplied product image does not confirm the owned camera's SKU. [Vendor connector diagram and guide](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-Quick-Start-Guide/#hardware-connection).
+
+| Position in image | Mega label | ESP32-S3 label | Role |
+| --- | --- | --- | --- |
+| Leftmost | VCC | Labeled 5V / USB supply | Owner confirms connected; actual voltage unmeasured |
+| Second | GND | GND / G | Common ground |
+| Third | SCK / SCLK | GPIO12 / 12 | Clock |
+| Fourth | MISO | GPIO13 / 13 | Camera to ESP32 |
+| Fifth | MOSI | GPIO11 / 11 | ESP32 to camera |
+| Rightmost | CS | GPIO10 / 10 | Camera select |
+
+Match the camera connector view, not wire colors or the opposite end of an unplugged cable. MISO connects to the firmware's MISO GPIO13 and MOSI to MOSI GPIO11; do not cross them. The guide's ESP32 Node column lists default GPIO18/19/23/17, whereas this S3 firmware explicitly uses SCK12/MISO13/MOSI11/CS10. The guide itself says connections depend on the code settings.
 
 The Mega needs no separate camera I2C wires. Use Arducam's **Mega** library, not `esp32-camera`, which serves a different raw-sensor interface. Firmware uses `SPI.begin(12, 13, 11, 10)` and camera CS 10; ensure library initialization preserves these pins. The vendor recommends SPI mode 0 at 8 MHz. A 1 MHz diagnostic trial was inconclusive and the current build restores 8 MHz. Latest reset/idle checks read ID/status/FIFO all 00 and stop with Camera SPI/power; verify camera power and six jumpers before judging SPI speed. [Wiring guide](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-Quick-Start-Guide/), [camera specifications](https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-5MP/), [timing note](https://cdn.arducam.com/downloads/datasheet/Arducam_MEGA_SPI_Camera_Application_Note.pdf).
 
@@ -44,7 +48,7 @@ GPIO8-13 are exposed on Espressif's [S3 DevKitC reference](https://docs.espressi
 
 ### Power, controls and storage
 
-The initial 3.3 V camera supply followed Arducam's ESP32 wiring. On November 24, capture reported an invalid 0xFFFFFF-byte FIFO length and a later four-second boot log contained 137 `BROWNOUT_RST` messages. The user confirms camera VCC is on 3V3 and the board has a labeled 5V pin. The next test is to unplug USB, move only camera VCC to that 5V pin, leave OLED VCC on 3V3, retain common ground/signals, then reconnect. The Mega supports 3.3 V/5 V VCC; changing its supply does not authorize 5 V on ESP32 GPIO. Regulator overload, USB voltage drop and wiring faults have not yet been distinguished by measurement. Its specified consumption is up to 1 W, so check the actual board regulator's capacity and rail under camera plus Wi-Fi load. Its spare current is unverified. If inadequate, use a verified external regulated 3.3 V supply for camera VCC, join grounds and leave its output separate from the ESP32's 3V3 output. An owned fixed 3.3 V MP1584EN could serve after output measurement; ownership is not assumed. Never power the camera from GPIO. The Mega also accepts 5 V VCC, but ESP32 GPIO must not receive 5 V. No Nordic TI translators are needed here.
+The initial 3.3 V camera supply followed Arducam's ESP32 wiring. On November 24, capture reported an invalid 0xFFFFFF-byte FIFO length and a later four-second boot log contained 137 `BROWNOUT_RST` messages. The user subsequently confirms camera VCC is on the labeled 5V pin, OLED VCC on 3V3, and jumpers checked against the vendor image. Always unplug USB before changing wiring. Actual voltage at the camera and jumper continuity have not been measured. The Mega supports 3.3 V/5 V VCC; changing its supply does not authorize 5 V on ESP32 GPIO. Regulator overload, USB voltage drop and wiring faults have not yet been distinguished by measurement. Its specified consumption is up to 1 W, so check the actual board regulator's capacity and rail under camera plus Wi-Fi load. Its spare current is unverified. If inadequate, use a verified external regulated 3.3 V supply for camera VCC, join grounds and leave its output separate from the ESP32's 3V3 output. An owned fixed 3.3 V MP1584EN could serve after output measurement; ownership is not assumed. Never power the camera from GPIO. The Mega also accepts 5 V VCC, but ESP32 GPIO must not receive 5 V. No Nordic TI translators are needed here.
 
 Use the owner's **one normally-open momentary button**, connecting **GPIO4 to GND**. GPIO5 is unused; no second button is needed.
 
