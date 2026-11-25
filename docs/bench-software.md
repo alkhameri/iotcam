@@ -1,6 +1,29 @@
 # Bench software
 
-The first transport uses the ESP32's existing USB/CH343 connection to this computer. It is a bench step toward the planned wireless camera. Service keys stay in ignored `.env`, never in firmware. Firmware was flashed November 24; initial startup passed, but capture returned an invalid FIFO length and later boot attempts repeatedly browned out. A camera power correction is being tested. No photo has been published.
+The USB/CH343 bench path successfully captured, filtered and published three owner-confirmed photos on November 24 after camera power moved to the separate STM32 USB 5V supply. The later standalone application is flashed and provisioned, but its first Wi-Fi attempt browned out; direct Wi-Fi publication remains unverified. See [portable setup](portable-setup.md) for the current status. The chronological test records below retain earlier failures as diagnostic evidence.
+
+The PC uploader reads service keys from ignored `.env`. Standalone firmware instead receives those settings over USB and stores them in unencrypted NVS; source and generated application binaries do not contain the credentials. The Windows PC publisher was stopped at handoff.
+
+## MacBook setup
+
+Use Python 3.11 or newer and Apple's C++ compiler (Xcode or Command Line Tools). From the repository root:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+# First checkout: download and verify Arduino CLI, install pinned dependencies, build.
+.venv/bin/python scripts/build-firmware.py --install
+# Subsequent builds reuse the project-local installation.
+.venv/bin/python scripts/build-firmware.py
+# Python queue tests, native controls/publication tests and real JPEG export checks.
+.venv/bin/python scripts/test-firmware.py
+# List serial devices without opening a receiver or publishing anything.
+.venv/bin/python -m serial.tools.list_ports -v
+```
+
+The Python scripts resolve paths relative to the repository, so they also work when invoked from another directory. CLI archives come from the [official pinned Arduino release](https://github.com/arduino/arduino-cli/releases/tag/v1.6.0), with its SHA-256 checked before extracting the executable. All toolchains, native binaries, synthetic JPEGs and firmware stay under ignored `build/`; the application also gets a `.bin.sha256` sidecar. `--sketch spi_probe` builds the diagnostic separately in `build/spi-probe/`. Neither script flashes, formats storage, provisions settings or runs a publisher. The build preserves 16 MB flash, OPI PSRAM and the existing partition scheme. Linux uses the same scripts but requires separate validation; Windows retains the PowerShell scripts below.
+
+Ignored `.env`, photos, queue databases and flash backups do not arrive with Git. This Mac checkout initially has none of them. The already-provisioned ESP32 can boot with its NVS settings; do not create replacement credentials or re-provision just to build. Copy private settings/backups privately from Windows if needed. Use the actual `/dev/cu...` port instead of COM11, and stop any serial monitor before flashing or provisioning. Keep the PC publisher stopped during standalone testing.
 
 ## PC setup
 
@@ -13,7 +36,7 @@ From the repository root in PowerShell:
 
 Use Python 3.11 or newer (tested on 3.14). To create a new environment, run `python -m venv .venv` first. The supplied keys are already saved; do not overwrite `.env`. A new checkout can copy `.env.example` and fill it locally.
 
-`check` only authenticates and lists Instagram integration IDs/usernames. `connect` opens PostPeer's default Instagram authorization in a browser. After authorization, `check --save-account` saves the ID only if exactly one Instagram integration is present. Multiple accounts require selecting the intended ID in `.env`. The November 24 check found one account and saved its ID locally; actual publishing remains untested.
+`check` only authenticates and lists Instagram integration IDs/usernames. `connect` opens PostPeer's default Instagram authorization in a browser. After authorization, `check --save-account` saves the ID only if exactly one Instagram integration is present. Multiple accounts require selecting the intended ID in `.env`. The November 24 check found one account and saved its ID locally; three subsequent USB/PC publications succeeded. Existing account setup does not need repeating on the Mac.
 
 ## Receiver and publisher
 
@@ -62,7 +85,7 @@ Build from the repository root on Windows:
 
 This compiles only. It does not open the serial port, erase flash, upload firmware or format a filesystem. Build output is in ignored `build/firmware/`. The owner confirmed wiring and authorized flashing November 24. A complete backup was saved before replacement; see the validation record below. Stop the receiver before opening COM11 with a flashing tool. Before future replacement, preserve any needed existing flash image under ignored `private/` and recheck the current port.
 
-Pinned tools: Arduino CLI 1.6.0; ESP32 Arduino core 4.0.0; Arducam_Mega 3.0.0; Adafruit SSD1306 2.5.17, GFX 2.0.0, BusIO 1.17.4; JPEGDEC 1.8.5; JPEGENC 1.1.0. The sketch explicitly initializes the vendor camera instance's `lowPowerMode` flag, which its constructor leaves unset even though capture polling reads it. A 1 MHz diagnostic trial did not establish successful startup; SPI is restored to the vendor-recommended 8 MHz. A five-second reset/idle preflight now precedes sensor-ID validation and vendor initialization. This shows a camera SPI/power error on timeout instead of entering the vendor's unbounded first wait; later vendor waits remain covered by the task watchdog. The build script fixes Arducam's `void` SPI wrapper returning the boolean result of `SPI.begin()` in its local downloaded copy. The already-initialized SPI bus retains GPIO12/13/11. It also adds `cmd /c call` to core 4.0.0's Windows prelink batch invocation so paths containing spaces work. Both fixes are applied only to the ignored downloaded dependencies. [Arducam source](https://github.com/ArduCAM/Arducam_Mega), [ESP32 Arduino source](https://github.com/espressif/arduino-esp32), [JPEG decoder](https://github.com/bitbank2/JPEGDEC), [JPEG encoder](https://github.com/bitbank2/JPEGENC).
+Pinned tools: Arduino CLI 1.6.0; ESP32 Arduino core 4.0.0; Arducam_Mega 3.0.0; Adafruit SSD1306 2.5.17, GFX 2.0.0, BusIO 1.17.4; JPEGDEC 1.8.5; JPEGENC 1.1.0; bb_spi_lcd 2.9.10; ArduinoJson 7.4.3. The sketch explicitly initializes the vendor camera instance's `lowPowerMode` flag, which its constructor leaves unset even though capture polling reads it. A 1 MHz diagnostic trial did not establish successful startup; SPI is restored to the vendor-recommended 8 MHz. A five-second reset/idle preflight now precedes sensor-ID validation and vendor initialization. This shows a camera SPI/power error on timeout instead of entering the vendor's unbounded first wait; later vendor waits remain covered by the task watchdog. Both build scripts fix Arducam's `void` SPI wrapper returning the boolean result of `SPI.begin()` in their local downloaded copies. The already-initialized SPI bus retains GPIO12/13/11. The Windows script also adds `cmd /c call` to core 4.0.0's prelink batch invocation so paths containing spaces work; that Windows-only fix is not applied on macOS/Linux. All patches affect only ignored downloaded dependencies. [Arducam source](https://github.com/ArduCAM/Arducam_Mega), [ESP32 Arduino source](https://github.com/espressif/arduino-esp32), [JPEG decoder](https://github.com/bitbank2/JPEGDEC), [JPEG encoder](https://github.com/bitbank2/JPEGENC).
 
 Target: ESP32-S3, quad 16 MB flash, octal PSRAM, UART0/CH343 serial (USB CDC-on-boot disabled), 3 MB app/9.9 MB FAT partition layout. The sketch does not mount or format the FAT region. It verifies 8 MB PSRAM, scans OLED addresses 0x3C/0x3D and checks the Mega 5 MP sensor ID. Missing hardware/allocation errors stop capture. A 15-second task watchdog bounds vendor camera operations that otherwise wait indefinitely; a watchdog reset can lose a photo still in PSRAM.
 
@@ -92,7 +115,7 @@ The OLED's 72 x 54 letterboxed, dithered preview is generated by decoding the ex
 
 Nine Python tests use generated images and fake services: unconfirmed/corrupt transfers, durable restart, duplicate receipt, changed-content rejection, publishing only the posting copy, timeout replay, pending versus posted, provider failure, quota/auth pauses, account changes and fragmented serial transfer with acknowledgment only after commit. Native C++ tests exercise the shared controls/transforms and pinned codecs with both 5 MP dimensions: valid exports, five distinct filters, monochrome New York, unchanged originals, exact round-trip back to Original, single-button debounce, short/long boundary timing, one confirmation per hold, capture-hold suppression, processing release guards, retry/receipt transitions and millis rollover. Generated fixtures stay in ignored `build/`.
 
-The ESP32-S3 N16R8 build passed on November 24: the single-button firmware fits the configured application and internal-RAM limits; see the local build output for the current byte counts. Read-only PostPeer and Cloudinary authentication also passed. Physical results follow; electrical power margin and successful Instagram publication remain unverified.
+The ESP32-S3 N16R8 build passed on November 24: the single-button firmware fits the configured application and internal-RAM limits; see the local build output for the current byte counts. Read-only PostPeer and Cloudinary authentication also passed. The chronological results below end with successful capture and three USB/PC publications; electrical power margin and standalone Wi-Fi publication remain unverified.
 
 ### First flash: November 24, 2026
 

@@ -89,3 +89,12 @@ The owner requested committing this increment before moving computers. Hardware 
 - `scripts/build-firmware.ps1` and `scripts/test-firmware.ps1` are still Windows-oriented; no macOS build was tested. Use the pinned Arduino CLI/core/library versions recorded in [bench software](bench-software.md), including ArduinoJson 7.4.3. The Arducam `void` SPI-wrapper compatibility patch is still needed; the Windows `cmd /c call` prelink workaround does not apply on macOS. Preserve the 16 MB/OPI PSRAM/3 MB application partition settings and the existing NVS/photo partition when flashing.
 
 Resume by reading this record and the current board log, rather than treating the firmware build as proof of a completed portable camera.
+
+## MacBook build validation: November 25
+
+Pulled `a09ed16` into the clean Mac checkout. Added [build-firmware.py](../scripts/build-firmware.py) and [test-firmware.py](../scripts/test-firmware.py); see the [Mac commands](bench-software.md#macbook-setup). Python 3.14.7, Apple clang 21.0.0 and the pinned Arduino CLI/core/libraries were used on arm64. The build script verifies the CLI download digest, applies the existing Arducam compatibility patch locally and preserves the flash/PSRAM/partition options. It does not flash a device.
+
+- Full standalone firmware build passed: **1,381,408 bytes** of the 3,145,728-byte application limit; **76,684 bytes** static internal RAM. Application SHA-256: `4dd42070d7cccf7af0297619ccb2af62c71b9e2d414304d7414a16182e219923`.
+- All **nine Python queue tests** passed with fake services, plus the native publication and controls/codec tests. Both 2592 x 1944 and 2592 x 1936 synthetic originals produced the expected 1080 x 810 JPEGs, distinct presets and exact wrap back to Original.
+- No flash/provision/publisher command was run. Windows private data and `.env` were absent on this Mac; device NVS and photo storage have not been changed. The rebuilt diagnostic application remains unflashed.
+- The Mac enumerated an ESP32 native USB JTAG/serial device at `/dev/cu.usbmodem101` (VID:PID 303A:1001). This firmware has CDC-on-boot disabled and logs through UART0/CH343; use the board's UART USB connector for those logs. A native-USB enumeration alone does not establish camera supply or application startup.

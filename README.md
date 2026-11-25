@@ -6,6 +6,8 @@ Build a Wi-Fi/BLE camera with at least 4 MP originals, local photo filters, prev
 
 Start with the [wiring and account setup guide](docs/esp32-bringup.md). [bom.csv](bom.csv) records the active hardware. The former $39 Nordic allowance is preserved in [bom-nordic-reference.csv](bom-nordic-reference.csv) and the [Nordic reference list](docs/nordic-parts-list.md); it is no longer the next shopping list.
 
+For the November 25 MacBook continuation, use the [Mac setup/build/test commands](docs/bench-software.md#macbook-setup) and the [resumption record](docs/portable-setup.md#macbook-build-validation-november-25). The firmware and offline tests now pass on Apple Silicon. Current power and network test evidence is recorded in the portable guide; a build alone does not validate operation on hardware.
+
 ## What exists
 
 This repository contains design records, BOMs, ESP32 capture/filter firmware, and a PC uploader. **Three owner-confirmed photos have been published through the USB/PC path.** The new [standalone version](docs/portable-setup.md) uses an iPhone hotspot or home Wi-Fi to upload directly to Cloudinary/PostPeer, saves confirmed photos/jobs in flash, provides phone downloads, and drives a V919 success indicator on GPIO5. Firmware builds and native/Python tests pass; hardware/network results are recorded in the portable guide. Current bench camera power still comes from the STM32 5V supply. The ESP32 header is labeled 5VIN; portable power will feed it and the camera from one regulated source. Battery protection, charging, conversion and low-power behavior remain unverified.
