@@ -34,9 +34,9 @@ The supplied credentials are saved in ignored .env; [.env.example](.env.example)
 ## Feature status and remaining validation
 
 - A 2592 x 1944 original and separate 1080 x 810 Pixel posting copy passed capture, flash save and standalone publication. Originals stay local; only the posting copy uploads.
-- Capture, preview and local Original/Rio/Paris/New York/Pixel presets now work on hardware; measure performance. Independently adjustable saturation/contrast/hue and full-resolution filtered masters remain unfinished; proprietary filter matching is not claimed.
+- Original/Rio/Paris/New York/Pixel have passed hardware review. The [expanded filter set](docs/filters.md) adds Golden, Coast, Rose, Film, Dusk and Edges, and strengthens Rio; offline image tests and the firmware build pass. See [installation status](docs/portable-setup.md#expanded-filter-set-november-25) for hardware validation. Independently adjustable saturation/contrast/hue and full-resolution filtered masters remain unfinished; proprietary filter matching is not claimed.
 - Show capture/upload status on the OLED; accurate color review needs a suitable screen or host view.
-- One button connects GPIO4 to GND: press to capture, then short-press to cycle Original/Rio/Paris/New York/Pixel with a monochrome preview; hold for 1.5 seconds to confirm upload. GPIO5 drives the V919 module's IN pin. GPIO6 may serve as the button's ground junction when jumpered to real GND; firmware reserves it as an input. Release the capture press before reviewing.
+- One button connects GPIO4 to GND: press to capture, then short-press to cycle the [eleven filters](docs/filters.md#order-and-appearance) with a monochrome preview; hold for 1.5 seconds to confirm upload. GPIO5 drives the V919 module's IN pin. GPIO6 may serve as the button's ground junction when jumpered to real GND; firmware reserves it as an input. Release the capture press before reviewing.
 - Enqueue only confirmed photos, preserve them through offline periods and power loss, and recover without duplicate publication.
 - Distinguish durable backend receipt from confirmed Instagram publication.
 - Wake from a shutter, bound network attempts, manage peripheral power and measure complete-device sleep current.

@@ -22,6 +22,9 @@ def main():
             raise RuntimeError("Install the pinned libraries with scripts/build-firmware.py --install first")
     compiler = shlex.split(os.environ.get("CXX", "c++"))
     run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v")
+    filters = BUILD / "test_filters"
+    run(*compiler, "-std=c++17", "-O2", "tests/test_filters.cpp", "-o", str(filters))
+    run(str(filters))
     camera = BUILD / "test_camera_config"
     run(*compiler, "-std=c++17", "-O2", "tests/test_camera_config.cpp", "-o", str(camera))
     run(str(camera))

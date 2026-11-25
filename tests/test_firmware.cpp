@@ -56,15 +56,16 @@ static void testControls() {
     c.finishRender(false,start+200);
     c.tick(false,start+235);
   }
-  assert(c.press(15000)==Action::None);
-  assert(c.tick(true,16534)==Action::None);
-  assert(c.tick(true,16535)==Action::Confirm);
+  const uint32_t confirmAt=9000+photo::FilterCount*1000;
+  assert(c.press(confirmAt)==Action::None);
+  assert(c.tick(true,confirmAt+1534)==Action::None);
+  assert(c.tick(true,confirmAt+1535)==Action::Confirm);
   assert(c.review.selected==0 && c.review.mode==Mode::AwaitReceipt);
-  assert(c.tick(true,20000)==Action::None); // Confirm exactly once per hold.
+  assert(c.tick(true,confirmAt+5000)==Action::None); // Confirm exactly once per hold.
   c.review.received();
-  assert(c.release(20100)==Action::None); // No new capture when releasing after receipt.
+  assert(c.release(confirmAt+5100)==Action::None); // No new capture when releasing after receipt.
   assert(c.review.mode==Mode::Saved);
-  assert(c.press(21000)==Action::Capture);
+  assert(c.press(confirmAt+6000)==Action::Capture);
 
   ControlsTest retry;
   retry.review.mode=Mode::AwaitReceipt; retry.review.selected=3;
@@ -139,6 +140,10 @@ static void testControls() {
 }
 
 int main(int argc,char** argv) {
+  if(argc==2 && std::string(argv[1])=="--list-filters") {
+    for(int i=0;i<photo::FilterCount;++i) puts(photo::name(i));
+    return 0;
+  }
   testControls();
   for(int value=0;value<=65535;++value) assert(photo::pack(photo::unpack(value))==value);
 
@@ -165,7 +170,7 @@ int main(int argc,char** argv) {
     assert(decoder.decode(0,0,JPEG_SCALE_HALF)==1);
     decoder.close();
     assert(photo::resize(pixels.data(),width,height));
-    photo::filter(pixels.data(),filter%photo::FilterCount);
+    assert(photo::filter(pixels.data(),filter%photo::FilterCount,output.data(),output.size()));
     JPEGENCODE job;
     assert(encoder.open(output.data(),output.size())==JPEGE_SUCCESS);
     assert(encoder.encodeBegin(&job,photo::Width,photo::Height,JPEGE_PIXEL_RGB565,JPEGE_SUBSAMPLE_420,JPEGE_Q_HIGH)==JPEGE_SUCCESS);
@@ -176,7 +181,7 @@ int main(int argc,char** argv) {
     assert(size>0 && size<int(output.size()));
     assert(encoder.getLastError()==JPEGE_SUCCESS);
     if(filter==0) previous.assign(output.begin(),output.begin()+size);
-    if(filter==5) assert(std::vector<uint8_t>(output.begin(),output.begin()+size)==previous); // Full cycle, no accumulated edits.
+    if(filter==photo::FilterCount) assert(std::vector<uint8_t>(output.begin(),output.begin()+size)==previous); // Full cycle, no accumulated edits.
     assert(original==immutable);
     std::ofstream out(std::string(argv[2])+"-"+std::to_string(filter)+".jpg",std::ios::binary);
     out.write(reinterpret_cast<char*>(output.data()),size);
@@ -189,7 +194,8 @@ int main(int argc,char** argv) {
     photo::thumbnail(pixels.data(),preview.data());
     bool black=false,white=false;
     for(auto p:preview) { assert(p<=1); black|=p==0; white|=p==1; }
-    assert(black && white);
+    assert(black);
+    if(filter%photo::FilterCount!=photo::Edges) assert(white); // Edges may suppress an entire noise-only image.
   }
   puts("Controls, debounce, filter wrap, original preservation and JPEG round-trip passed.");
 }

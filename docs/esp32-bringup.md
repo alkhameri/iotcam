@@ -75,13 +75,15 @@ Use two button terminals that are connected only while pressed; a permanent inte
 | Gesture | Behavior |
 | --- | --- |
 | Initial press | Capture one photo immediately after debounce |
-| Short press during review | On release, cycle Original -> Rio -> Paris -> New York -> Pixel -> Original on that same photo |
+| Short press during review | On release, cycle Original -> Rio -> Paris -> New York -> Pixel -> Golden -> Coast -> Rose -> Film -> Dusk -> Edges -> Original on that same photo |
 | Fresh hold for 1.5 seconds during review | Confirm and upload the selected version once; do not advance the filter |
 | Fresh hold while awaiting PC receipt | Retransmit the same confirmed photo/ID |
 
 Release the initial capture press before reviewing. Holding it through capture cannot confirm upload. Short presses take effect on release so starting a long press does not change the filter. The firmware uses an internal pull-up and 35 ms debounce; no external pull-up is required for short bench wiring. On a four-leg tactile switch, the two legs on each internal side are already connected: use one terminal from each side that becomes connected only when pressed. EN/reset and BOOT are not this control. Cancel/discard and sleep remain separate design work.
 
 The selected JPEG must be rendered before confirmation is accepted. Each filter starts from the unchanged original, rather than accumulating edits. Show the filter name and a letterboxed monochrome preview after every change. The capture is private/local while reviewing; only confirmation queues publication. This supersedes the historical automatic-on-first-shutter behavior.
+
+The November 25 [filter expansion](filters.md) strengthens Rio and adds five color looks plus medium-scale Edges. The menu above describes that update; see [installation/physical validation](portable-setup.md#expanded-filter-set-november-25) before assuming it is installed on another device.
 
 The OLED can show status/menu text and a monochrome composition thumbnail, **not accurate color-filter preview**. It has no microSD socket. The standalone firmware uses the existing storage partition as LittleFS for confirmed originals, posting copies and job records. It initializes only a wholly erased partition and refuses to reformat nonblank data on mount failure. Unconfirmed reviews in PSRAM remain volatile. No SD card was changed.
 

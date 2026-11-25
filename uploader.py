@@ -25,7 +25,7 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parent
 MAX_IMAGE = 4 * 1024 * 1024
-FILTERS = ("Original", "Rio", "Paris", "New York", "Pixel")
+FILTERS = ("Original", "Rio", "Paris", "New York", "Pixel", "Golden", "Coast", "Rose", "Film", "Dusk", "Edges")
 
 
 @contextmanager

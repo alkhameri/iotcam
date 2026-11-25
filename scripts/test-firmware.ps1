@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $repoRoot
 try {
+    & g++ -std=c++17 -O2 -static tests/test_filters.cpp -o build/test_filters.exe
+    if ($LASTEXITCODE) { throw 'Filter test build failed' }
+    & ./build/test_filters.exe
+    if ($LASTEXITCODE) { throw 'Filter checks failed' }
     & g++ -std=c++17 -O2 -static tests/test_camera_config.cpp -o build/test_camera_config.exe
     if ($LASTEXITCODE) { throw 'Camera configuration test build failed' }
     & ./build/test_camera_config.exe

@@ -70,6 +70,18 @@ class QueueTests(unittest.TestCase):
             self.queue.accept(self.meta, self.original, self.posting[:-10])
         self.assertEqual([], self.queue.summary())
 
+    def test_new_filter_names_survive_usb_fallback_receipt(self):
+        for index, name in enumerate(("Golden", "Coast", "Rose", "Film", "Dusk", "Edges")):
+            with self.subTest(filter=name):
+                capture_id = f"{index:032x}"
+                self.queue.accept(dict(self.meta, id=capture_id, filter=name), self.original, self.posting)
+                row = self.queue.row(capture_id)
+                self.assertEqual(name, json.loads(row["meta"])["filter"])
+                self.assertEqual(self.original, row["original"])
+                self.assertEqual(self.posting, row["posting"])
+        with self.assertRaises(ValueError):
+            self.queue.accept(dict(self.meta, filter="Unknown"), self.original, self.posting)
+
     def test_retransmission_durable_and_same_id_cannot_change_filter(self):
         capture_id = self.accept()
         self.queue.db.close()

@@ -42,6 +42,7 @@ bool incomingOverflow=false;
 char buzzedId[33]={0};
 
 void feedWatchdog() { esp_task_wdt_reset(); }
+void filterProgress() { feedWatchdog(); delay(1); }
 void syncButton() {
   button.sync(digitalRead(ButtonPin)==LOW,millis());
 }
@@ -134,7 +135,9 @@ bool render() {
   if(!decode(original,originalSize,true)) return false;
   if(!photo::resize(pixels,decodeWidth,decodeHeight)) return fail("Resize dimensions");
   feedWatchdog();
-  photo::filter(pixels,review.selected);
+  uint32_t filterStarted=millis();
+  if(!photo::filter(pixels,review.selected,posting,PostingCapacity,filterProgress)) return fail("Filter workspace");
+  Serial.printf("DIAG filter %s ms=%u\n",photo::name(review.selected),unsigned(millis()-filterStarted));
   feedWatchdog();
   JPEGENCODE job;
   if(encoder.open(posting,PostingCapacity)!=JPEGE_SUCCESS) return fail("JPEG encoder open");
@@ -153,7 +156,7 @@ bool render() {
   previewReady=true;
   hashImage(posting,postingSize,postingHash);
   review.rendered();
-  char title[24]; snprintf(title,sizeof(title),"%s  %d/5",photo::name(review.selected),review.selected+1);
+  char title[24]; snprintf(title,sizeof(title),"%s  %d/%d",photo::name(review.selected),review.selected+1,photo::FilterCount);
   show(title);
   Serial.print("REVIEW "); Serial.println(photo::name(review.selected));
   return true;

@@ -163,3 +163,9 @@ The ESP32 performed the save and HTTPS upload through the iPhone hotspot; the Ma
 A subsequent physical capture also decoded at **2592 x 1944 (2,793,898 bytes)** and reached `REVIEW Original` with a **1080 x 810, 94,783-byte** posting copy. This gives two successful full-resolution captures after the configuration fix, not a long-duration reliability measurement. That later capture is separate from the publication recorded above.
 
 V919 remains unwired. Phone downloads, recovery across power loss, battery operation and low-power sleep still need physical validation. Do not erase/reset the device or replay completed jobs to repeat this test; protect any later photo still in review.
+
+## Expanded filter set: November 25
+
+The owner requested five additional color presets, a stronger Rio and an edge detector that suppresses fine detail. [Filter implementation and tests](filters.md) now cover Golden, Coast, Rose, Film, Dusk and Edges, with eleven total menu options. Every selection still starts from the original and needs a fresh confirmation hold to post. No hardware or credential changes are required.
+
+The full offline suite, sanitizer checks and native-USB build pass. Public coffee/portrait comparison images were rendered through the actual firmware algorithms and inspected locally. The owner confirmed there is nothing unsaved before the planned installation; read-only device status reports configured storage with no pending job. Installation and physical review are still pending at this checkpoint. Preserve a fresh flash backup including the photos saved since the earlier update, then replace only the application and verify the preserved regions.
