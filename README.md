@@ -2,7 +2,7 @@
 
 Build a Wi-Fi/BLE camera with at least 4 MP originals, local photo filters, preview, an automatic upload queue, quick shutter wake and low-power sleep, eventually on a custom PCB.
 
-**Current prototype, November 24, 2026: ESP32-S3 N16R8 + owned Arducam Mega 5 MP + GME12864-11-12-13 V3.22 OLED.** The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. PostPeer is now the publishing provider because direct Meta developer verification is blocked. This supersedes the Nordic-first and personal-account-only plan.
+**Current prototype, November 25, 2026: ESP32-S3 N16R8 + owned Arducam Mega 5 MP + GME12864-11-12-13 V3.22 OLED.** The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. PostPeer is now the publishing provider because direct Meta developer verification is blocked. This supersedes the Nordic-first and personal-account-only plan.
 
 Start with the [wiring and account setup guide](docs/esp32-bringup.md). [bom.csv](bom.csv) records the active hardware. The former $39 Nordic allowance is preserved in [bom-nordic-reference.csv](bom-nordic-reference.csv) and the [Nordic reference list](docs/nordic-parts-list.md); it is no longer the next shopping list.
 
@@ -10,7 +10,7 @@ For the November 25 MacBook continuation, use the [Mac setup/build/test commands
 
 ## What exists
 
-This repository contains design records, BOMs, ESP32 capture/filter firmware, and a PC uploader. **Three owner-confirmed photos have been published through the USB/PC path.** The new [standalone version](docs/portable-setup.md) uses an iPhone hotspot or home Wi-Fi to upload directly to Cloudinary/PostPeer, saves confirmed photos/jobs in flash, provides phone downloads, and drives a V919 success indicator on GPIO5. Firmware builds and native/Python tests pass; hardware/network results are recorded in the portable guide. Current bench camera power still comes from the STM32 5V supply. The ESP32 header is labeled 5VIN; portable power will feed it and the camera from one regulated source. Battery protection, charging, conversion and low-power behavior remain unverified.
+This repository contains design records, BOMs, ESP32 capture/filter firmware, and a PC uploader. **Three owner-confirmed photos have been published through the USB/PC path.** The new [standalone version](docs/portable-setup.md) uses an iPhone hotspot or home Wi-Fi to upload directly to Cloudinary/PostPeer, saves confirmed photos/jobs in flash, provides phone downloads, and drives a V919 success indicator on GPIO5. Firmware builds and native/Python tests pass; hardware/network results are recorded in the portable guide. The owner now reports the camera working from another ESP32 3V3 supply pin, with STM32 removed. The board's 5VIN is an input, not the USB-fed output assumed in earlier advice; see the [power correction](docs/portable-setup.md#current-camera-power-november-25). Combined camera/Wi-Fi operation on this connection remains to be validated. Battery protection, charging, conversion and low-power behavior remain unverified.
 
 The display family uses four-pin SSD1306 I2C. It can show menus, upload status and a monochrome thumbnail, but cannot satisfy accurate color-filter preview. It has no SD socket; larger offline storage needs a separate SD interface. The exact carrier's regulator capacity needs checking. Confirmed captures now have an internal flash queue; SD capacity remains a future addition.
 
@@ -51,7 +51,7 @@ The SPI camera buffers/compresses JPEGs for chunked transfer. Limited MCU RAM do
 | [Linux parts list](docs/parts-list.md) and [Pi BOM](bom-pi-reference.csv) | Historical A $99, B $150, C $323 before shipping/tax; not current recommendations |
 | [Shared feature plan and Linux/FPGA assessment](docs/design.md) | Image-pipeline, queue and custom-PCB considerations |
 | [OV2640 flat-ribbon camera](docs/owned-ov2640.md) | Owned, roughly 2 MP parallel sensor; unidentified connector/power, not a Mega replacement |
-| STM32 NUCLEO-C031C6 and DE10-Lite | Nucleo model supported by USB label and owner photo; temporary camera power source |
+| STM32 NUCLEO-C031C6 and DE10-Lite | Nucleo model supported by USB label and owner photo; previous camera power source, now removed |
 | XMY 102050 cells and V919 vibration module | Owned; battery protection/charger/boost still needed; GPIO5 reserved for module input |
 | 64 GB SD card, bank, charger and tools | Owned; card form factor and bank electrical/low-load behavior unverified |
 

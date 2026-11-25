@@ -1,6 +1,6 @@
 # ESP32-S3 wiring and Instagram setup
 
-Updated November 24, 2026. Active hardware is ESP32-S3 N16R8, Mega 5 MP and SSD1306 GME12864 OLED. Creator/PostPeer/Cloudinary setup works: three owner-confirmed photos were published via the USB/PC path. The owner now requires no-PC operation through an iPhone hotspot; see [portable setup](portable-setup.md) for direct HTTPS firmware, local flash storage, battery requirements and GPIO5 haptics. The earlier USB-only credential/transport restriction is superseded for this own-device experiment.
+Updated November 25, 2026. Active hardware is ESP32-S3 N16R8, Mega 5 MP and SSD1306 GME12864 OLED. Creator/PostPeer/Cloudinary setup works: three owner-confirmed photos were published via the USB/PC path. The owner now reports the camera working from another ESP32 3V3 pin, with STM32 removed; see the [power correction](portable-setup.md#current-camera-power-november-25). The owner requires no-PC operation through an iPhone hotspot; see [portable setup](portable-setup.md) for direct HTTPS firmware, local flash storage, battery requirements and GPIO5 haptics. The earlier USB-only credential/transport restriction is superseded for this own-device experiment.
 
 ## Hardware identification
 
@@ -10,7 +10,7 @@ Updated November 24, 2026. Active hardware is ESP32-S3 N16R8, Mega 5 MP and SSD1
 | GME12864-11-12-13 V3.22 | Owner marking; manufacturer specifies SSD1306, 128 x 64 monochrome, four-pin I2C, 3.3-5 V module supply | I2C acknowledgment and driver initialization pass; owner confirms text, photo preview and filter cycling work; monochrome only |
 | Arducam Mega 5 MP | Owner reports purchased and on hand | ID 0x85 and 2592 x 1944 capture pass with separate STM32 5V camera supply; autofocus SKU remains unconfirmed; do not buy again |
 
-The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner subsequently confirmed camera, display and one-button wiring November 24 and authorized flashing. The camera application is restored after the temporary SPI probe; startup, physical capture and filter previews now work with the separate STM32 camera supply. See the [flash and validation record](bench-software.md#first-flash-november-24-2026).
+The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner subsequently confirmed camera, display and one-button wiring November 24 and authorized flashing. The camera application is restored after the temporary SPI probe; startup, physical capture and filter previews passed November 24 with the separate STM32 camera supply; the November 25 power correction below supersedes that supply. See the [flash and validation record](bench-software.md#first-flash-november-24-2026).
 
 ## Wiring
 
@@ -22,8 +22,8 @@ Hold the camera as shown in Arducam's B0401 connector image, looking into its si
 
 | Position in image | Mega label | Connection / board label | Role |
 | --- | --- | --- | --- |
-| Leftmost | VCC | STM32 Nucleo USB-fed 5V output only | Working bench supply; actual voltage unmeasured |
-| Second | GND | STM32 GND and ESP32 GND / G | Common ground across all three boards |
+| Leftmost | VCC | ESP32 **3V3 supply pin** that the owner moved to on November 25 | Owner reports camera working; exact physical position and voltage unmeasured; **not 5VIN** |
+| Second | GND | ESP32 GND / G | Common camera/ESP32 ground; STM32 removed |
 | Third | SCK / SCLK | GPIO12 / 12 | Clock |
 | Fourth | MISO | GPIO13 / 13 | Camera to ESP32 |
 | Fifth | MOSI | GPIO11 / 11 | ESP32 to camera |
@@ -50,9 +50,11 @@ GPIO8-13 are exposed on Espressif's [S3 DevKitC reference](https://docs.espressi
 
 ### Power, controls and storage
 
-The initial ESP32 3V3 camera connection produced capture failures and brownout resets; ESP32 5V avoided that reset loop in limited observations but camera registers read 00. The working November 24 bench connection uses the owned USB-powered STM32 Nucleo solely as the camera's 5V source. Leave SPI on the ESP32 GPIOs above and OLED VCC on ESP32 3V3. Connect camera GND, STM32 GND and ESP32 GND together. Camera VCC must connect only to the STM32 5V output: do not join the STM32 and ESP32 5V/3V3 outputs. Unplug both USB cables before changes; when reconnecting, power the STM32/camera before the ESP32 to avoid driving signals into an unpowered camera.
+**Current, November 25:** camera VCC is on the owner's working ESP32 3V3 supply pin, camera GND is common with ESP32 GND, and STM32 is removed. Keep SPI on the GPIOs above and OLED VCC on 3V3. Unplug power before wiring changes. 5VIN accepts external power for the board; do not use it as a USB-fed camera output in the unmodified input-isolated configuration.
 
-Windows exposes the STM32 board as ST-LINK on COM10 and mass-storage label `NOD_C031C6`, supporting identification as NUCLEO-C031C6; its printed marking is not yet confirmed. For that MB1717 board, ST documents the USB-fed **5V output** at CN6 pin 5 or CN7 pin 18 and default JP5 in STLK position [1-2]. Match the physical board labels; VIN/E5V are supply inputs. ST specifies 500 mA total after successful USB enumeration, including the Nucleo and attached load. Keep the normal STLK configuration when connected to a computer. No STM32 firmware or jumper changes were made. [ST UM2953, sections 6.5.1-6.5.2](https://www.st.com/resource/en/user_manual/um2953-stm32c0-nucleo64-board-mb1717-stmicroelectronics.pdf).
+The initial 3V3 connection produced failures/brownouts, and the subsequent 5VIN connection produced zero register reads. The separate STM32 USB 5V supply restored capture on November 24; it is historical diagnostic evidence, not the current wiring recommendation. The owner then moved to another 3V3 connection and reports success. The original 3V3 failure's exact cause remains unmeasured; a different header connection does not establish a separate regulator or extra current capacity.
+
+For reference, the earlier STM32 USB enumeration exposed ST-LINK on COM10 and mass-storage label `NOD_C031C6`; a later owner photo confirmed NUCLEO-C031C6/MB1717. ST documents its USB-fed **5V output** at CN6 pin 5 or CN7 pin 18, default JP5 STLK [1-2], and 500 mA total after successful enumeration. No STM32 firmware or jumper changes were made. [ST UM2953, sections 6.5.1-6.5.2](https://www.st.com/resource/en/user_manual/um2953-stm32c0-nucleo64-board-mb1717-stmicroelectronics.pdf).
 
 The Mega accepts 3.3 V/5 V VCC and specifies up to 1 W consumption; its SPI signals still use 3.3 V logic. Never apply 5 V to ESP32 GPIO or power the camera from a GPIO. No Nordic TI translators are needed here. The owner has no multimeter: neither supply voltage/current nor the faulty part of the original power path has been measured. The separate supply restored register communication and capture, but does not establish long-term power margin or a final portable supply design. See the [bench results](bench-software.md#separate-stm32-usb-supply).
 
@@ -116,6 +118,6 @@ Sources: [credential setup](https://cloudinary.com/documentation/dev_kickstart_a
 
 Current standalone path: **Mega -> ESP32 flash queue -> Wi-Fi/iPhone hotspot -> Cloudinary -> PostPeer -> Instagram**. No PC publisher is needed after provisioning. The USB/PC path remains a tested fallback. Cloudinary hosts posting JPEGs; PostPeer handles Instagram publication. See [portable setup](portable-setup.md) for the current implementation, validation and power limitations.
 
-Account setup and owner-confirmed wiring permitted flashing November 24. PSRAM, OLED, 5 MP capture, filters, USB receipt and three Instagram publications have passed. The standalone firmware builds and has been flashed; hotspot/API and storage-recovery checks are recorded in [portable validation](portable-setup.md#validation-and-limits). The first Wi-Fi attempt triggered the brownout detector; the next test changes the ESP32 USB port/cable while retaining separate camera power. Brownout protection remains enabled.
+Account setup and owner-confirmed wiring permitted flashing November 24. PSRAM, OLED, 5 MP capture, filters, USB receipt and three Instagram publications have passed. The standalone firmware builds and has been flashed; hotspot/API and storage-recovery checks are recorded in [portable validation](portable-setup.md#validation-and-limits). The first Wi-Fi attempt triggered the brownout detector; the next validation uses the owner's newly working ESP32 3V3 camera connection, without STM32. Brownout protection remains enabled.
 
 The original flash is backed up locally; all dumps can contain credentials and must stay ignored. The [active BOM](../bom.csv) records owned hardware and missing battery circuitry. The historical $39 Nordic allowance is not an ESP32 completion estimate.

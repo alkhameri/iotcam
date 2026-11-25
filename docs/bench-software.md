@@ -2,7 +2,7 @@
 
 The USB/CH343 bench path successfully captured, filtered and published three owner-confirmed photos on November 24 after camera power moved to the separate STM32 USB 5V supply. The later standalone application is flashed and provisioned, but its first Wi-Fi attempt browned out; direct Wi-Fi publication remains unverified. See [portable setup](portable-setup.md) for the current status. The chronological test records below retain earlier failures as diagnostic evidence.
 
-The PC uploader reads service keys from ignored `.env`. Standalone firmware instead receives those settings over USB and stores them in unencrypted NVS; source and generated application binaries do not contain the credentials. The Windows PC publisher was stopped at handoff.
+The PC uploader reads service keys from ignored `.env`. Standalone firmware instead receives those settings over USB and stores them in unencrypted NVS; source and generated application binaries do not contain the credentials. The Windows PC publisher was stopped at handoff. On November 25 the owner removed STM32 and reports the camera working from a different ESP32 3V3 supply pin; see the [current power record](portable-setup.md#current-camera-power-november-25).
 
 ## MacBook setup
 

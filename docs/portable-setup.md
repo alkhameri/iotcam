@@ -4,13 +4,19 @@ November 24, 2026: the owner requires operation without a computer. The selected
 
 The earlier USB prototype successfully published three owner-confirmed photos through the PC queue. The standalone firmware adds direct HTTPS publishing, local flash storage and GPIO5 haptics. Build and hardware validation are recorded below; portable battery operation must not be inferred from a successful USB-powered network test.
 
+## Current camera power: November 25
+
+The owner removed the STM32 supply, identified **5VIN as an input**, moved camera VCC to a **different ESP32 3V3 pin**, and reports that the camera now works properly. The current connection is **camera VCC to that working 3V3 supply pin, camera GND to ESP32 GND**, with the existing SPI allocation. The STM32 is no longer part of the setup. Preserve this reported working connection; no IN-OUT solder modification is needed for it.
+
+Earlier assistant wiring advice treated 5VIN as a USB-powered output; that was incorrect for the board's documented input-isolation arrangement. The V1.4 schematic below was visually inspected during Mac resumption and confirms D3's direction. The prior failing 3V3 connection and this successful alternative connection do not establish which earlier contact, cable or power condition caused the failure. No multimeter is available; exact pin position, voltage/current and simultaneous camera/Wi-Fi load margin remain unmeasured. This is the owner's operational report, not a new serial capture or a confirmed standalone Instagram publication. The next validation is Wi-Fi/API operation and a fresh owner-confirmed photo upload with this working supply.
+
 ## Why the ESP32 power pin did not run the camera
 
 The owner's actual board photos show **5VIN**, dual USB-C, CH343 and an apparently open **IN-OUT** solder-jumper footprint, matching the YD-ESP32-S3 board layout. The manufacturer's V1.4 schematic puts **D3 between header J1 pin 21 and the internal 5 V rail**, conducting from the header into the board. This blocks USB power from feeding back out to that header unless the parallel IN-OUT link is closed. That is a concrete explanation consistent with the observed failure; the exact clone/revision and voltage remain unmeasured. The earlier advice incorrectly assumed this header supplied USB 5 V. The owner has no multimeter. [Manufacturer schematic](https://github.com/vcc-gnd/YD-ESP32-S3/blob/main/5-public-YD-ESP32-S3-Hardware%20info/YD-ESP32-S3-SCH-V1.4.pdf).
 
 ESP32 3V3 produced brownout resets with the camera attached. The purported ESP32 5V connection produced zero register reads. Powering camera VCC from the separate STM32 USB 5V supply restored register communication, capture, filters and publication. This does not establish the camera's current draw or the ESP32 regulator rating. See the [bench evidence](bench-software.md#separate-stm32-usb-supply).
 
-For portable power, feed the camera and ESP32 from **the same regulated 5 V source in separate branches**. The camera does not need to draw through an ESP32 power header. Keep the STM supply for the current software test until a suitable common supply is ready.
+An alternative future portable supply can feed the camera and ESP32 from **the same regulated 5 V source in separate branches**, as shown below. The camera need not draw through an ESP32 power header. This is a proposed alternative to the owner's current working 3V3 connection, not an instruction to restore the STM32 supply.
 
 ```text
 One regulated 5 V output ----+---- ESP32 5VIN
@@ -79,7 +85,7 @@ The current stage does not establish battery safety/rating, measured runtime, lo
 
 ## MacBook handoff: November 25
 
-The owner requested committing this increment before moving computers. Hardware testing stops here; the requested direct-port/alternate-cable test has **not** been performed.
+This historical handoff records the state before moving computers; the [later 3V3 correction](#current-camera-power-november-25) supersedes its STM32 power instructions. At handoff, the requested direct-port/alternate-cable test had **not** been performed.
 
 - The ESP32 currently has the standalone application, with hotspot and service settings saved in NVS. Those settings survive unplugging. Flash verification, camera startup and provisioning passed; Wi-Fi caused a recorded brownout before a successful API check. The latest source also adds `NETSTATUS` and disconnect-reason/storage diagnostics; that diagnostic-only follow-up was compiled but **not flashed** before handoff.
 - Keep camera VCC on STM32 USB 5V, shared ground, OLED VCC on ESP32 3V3. Reconnect STM32 power before ESP32 power. The next useful test is ESP32 USB from the MacBook with a good cable, leaving the SPI wiring unchanged. Keep iPhone hotspot enabled with Maximize Compatibility. Do not disable brownout protection. No raw battery or IN-OUT solder modification has been tested.
