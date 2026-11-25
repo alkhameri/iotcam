@@ -21,38 +21,124 @@ static int draw(JPEGDRAW* block) {
   return 1;
 }
 
-int main(int argc,char** argv) {
+struct ControlsTest {
+  Button button;
   Review review;
-  assert(!review.next());
-  assert(review.shutter()==Action::Capture);
-  assert(review.shutter()==Action::None);
-  review.captured();
-  assert(review.shutter()==Action::None);
-  review.rendered();
-  for(int i=1;i<=photo::FilterCount;++i) {
-    assert(review.next());
-    assert(review.selected==i%photo::FilterCount);
-    assert(review.shutter()==Action::None); // Cannot publish a stale preview.
-    review.rendered();
+  ControlsTest() { button.sync(false,0); tick(false,35); }
+  Action tick(bool down,uint32_t now) { return review.onButton(button.update(down,now)); }
+  Action press(uint32_t now) {
+    assert(tick(true,now)==Action::None);
+    return tick(true,now+Button::DebounceMs);
   }
-  assert(review.shutter()==Action::Confirm);
-  assert(!review.next()); // Retry must preserve both filter and JPEG.
-  assert(review.shutter()==Action::Resend);
-  review.received();
-  assert(review.mode==Mode::Saved);
-  assert(review.shutter()==Action::Capture);
-  Debounce button;
-  assert(!button.update(true,1));
-  assert(!button.update(false,5));
-  assert(!button.update(true,10));
-  assert(!button.update(true,44));
-  assert(button.update(true,45));
-  assert(!button.update(true,10000)); // Held shutter never confirms automatically.
-  button.sync(true,10001);
-  assert(!button.update(true,10100));
-  button.sync(false,0xfffffff0);
-  assert(!button.update(true,0xfffffff1));
-  assert(button.update(true,40)); // millis() rollover.
+  Action release(uint32_t now) {
+    assert(tick(false,now)==Action::None);
+    return tick(false,now+Button::DebounceMs);
+  }
+  void finishRender(bool held,uint32_t now) { review.rendered(); button.sync(held,now); }
+};
+
+static void testControls() {
+  ControlsTest c;
+  assert(c.press(100)==Action::Capture); // Capture on press, without waiting for release.
+  c.review.captured();
+  assert(c.tick(true,2000)==Action::None);
+  c.finishRender(true,2100);
+  assert(c.tick(true,7000)==Action::None); // Initial capture hold never confirms.
+  assert(c.release(7100)==Action::None); // Nor does releasing it change the filter.
+  assert(c.review.selected==0 && c.review.mode==Mode::Review);
+  for(int i=1;i<=photo::FilterCount;++i) {
+    uint32_t start=8000+i*1000;
+    assert(c.press(start)==Action::None);
+    assert(c.review.selected==(i-1)%photo::FilterCount); // No filter change on down edge.
+    assert(c.release(start+100)==Action::Render);
+    assert(c.review.selected==i%photo::FilterCount);
+    c.finishRender(false,start+200);
+    c.tick(false,start+235);
+  }
+  assert(c.press(15000)==Action::None);
+  assert(c.tick(true,16534)==Action::None);
+  assert(c.tick(true,16535)==Action::Confirm);
+  assert(c.review.selected==0 && c.review.mode==Mode::AwaitReceipt);
+  assert(c.tick(true,20000)==Action::None); // Confirm exactly once per hold.
+  c.review.received();
+  assert(c.release(20100)==Action::None); // No new capture when releasing after receipt.
+  assert(c.review.mode==Mode::Saved);
+  assert(c.press(21000)==Action::Capture);
+
+  ControlsTest retry;
+  retry.review.mode=Mode::AwaitReceipt; retry.review.selected=3;
+  assert(retry.press(100)==Action::None);
+  assert(retry.release(200)==Action::None); // A short press cannot resend.
+  assert(retry.press(300)==Action::None);
+  assert(retry.tick(true,1835)==Action::Resend);
+  assert(retry.tick(true,3000)==Action::None);
+  assert(retry.review.selected==3);
+
+  ControlsTest receipt;
+  receipt.review.mode=Mode::AwaitReceipt;
+  receipt.press(100);
+  receipt.review.received(); // Receipt while the retry button is held.
+  assert(receipt.tick(true,1635)==Action::None);
+  assert(receipt.release(2000)==Action::None);
+  assert(receipt.press(2100)==Action::Capture);
+
+  ControlsTest failed;
+  failed.review.mode=Mode::Rendering;
+  failed.press(100);
+  assert(failed.tick(true,1635)==Action::None); // Failed/stale export cannot publish.
+  failed.release(2000);
+  failed.press(2100);
+  assert(failed.release(2200)==Action::Render);
+
+  // Release debounce must not turn a just-short hold into an upload.
+  ControlsTest boundary;
+  boundary.review.mode=Mode::Review;
+  boundary.press(100);
+  assert(boundary.release(1634)==Action::Render); // 1499 ms from debounced press.
+  ControlsTest threshold;
+  threshold.review.mode=Mode::Review;
+  threshold.press(100);
+  assert(threshold.release(1635)==Action::Confirm); // Crossing threshold between polls.
+  assert(threshold.tick(false,2000)==Action::None);
+
+  Button button;
+  button.sync(false,0);
+  assert(button.update(false,35)==ButtonEvent::None);
+  assert(button.update(true,100)==ButtonEvent::None);
+  assert(button.update(false,120)==ButtonEvent::None);
+  assert(button.update(true,130)==ButtonEvent::None);
+  assert(button.update(true,164)==ButtonEvent::None);
+  assert(button.update(true,165)==ButtonEvent::Pressed);
+  assert(button.update(false,200)==ButtonEvent::None);
+  assert(button.update(true,210)==ButtonEvent::None); // Release bounce.
+  assert(button.update(false,300)==ButtonEvent::None);
+  assert(button.update(false,335)==ButtonEvent::ShortPress);
+  button.sync(true,400);
+  assert(button.update(true,10000)==ButtonEvent::None); // Held across boot/busy sync.
+  assert(button.update(false,10001)==ButtonEvent::None);
+  assert(button.update(false,10036)==ButtonEvent::None);
+  assert(button.update(true,10100)==ButtonEvent::None);
+  assert(button.update(true,10135)==ButtonEvent::Pressed);
+
+  // After processing, require a stable release even if the switch was sampled up.
+  button.sync(false,12000);
+  assert(button.update(true,12010)==ButtonEvent::None);
+  assert(button.update(true,14000)==ButtonEvent::None);
+  assert(button.update(false,14100)==ButtonEvent::None);
+  assert(button.update(false,14135)==ButtonEvent::None);
+  assert(button.update(true,14200)==ButtonEvent::None);
+  assert(button.update(true,14235)==ButtonEvent::Pressed);
+
+  const uint32_t start=0xfffffff0;
+  button.sync(false,start);
+  assert(button.update(false,start+35)==ButtonEvent::None);
+  assert(button.update(true,start+100)==ButtonEvent::None);
+  assert(button.update(true,start+135)==ButtonEvent::Pressed);
+  assert(button.update(true,start+1635)==ButtonEvent::LongPress); // millis() rollover.
+}
+
+int main(int argc,char** argv) {
+  testControls();
   for(int value=0;value<=65535;++value) assert(photo::pack(photo::unpack(value))==value);
 
   assert(argc==3);

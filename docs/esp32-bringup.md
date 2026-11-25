@@ -10,7 +10,7 @@ Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and ha
 | GME12864-11-12-13 V3.22 | Owner marking; manufacturer specifies SSD1306, 128 x 64 monochrome, four-pin I2C, 3.3-5 V module supply | Match GND/VCC/SCL/SDA silkscreen and scan address |
 | Arducam Mega 5 MP | Owner reports purchased and on hand | Exact revision/autofocus SKU and successful capture; do not buy again |
 
-The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner reports camera and display wired November 24; buttons are still needed. Electrical operation has not been tested.
+The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner reports camera and display wired November 24; the owner has one button, with its wiring not yet confirmed. Electrical operation has not been tested.
 
 ## Wiring
 
@@ -46,14 +46,16 @@ GPIO8-13 are exposed on Espressif's [S3 DevKitC reference](https://docs.espressi
 
 The 3.3 V camera supply follows Arducam's ESP32 wiring. Its specified consumption is up to 1 W, so check the actual board regulator's capacity and rail under camera plus Wi-Fi load. Its spare current is unverified. If inadequate, use a verified external regulated 3.3 V supply for camera VCC, join grounds and leave its output separate from the ESP32's 3V3 output. An owned fixed 3.3 V MP1584EN could serve after output measurement; ownership is not assumed. Never power the camera from GPIO. The Mega also accepts 5 V VCC, but ESP32 GPIO must not receive 5 V. No Nordic TI translators are needed here.
 
-Two normally-open momentary buttons are now required:
+Use the owner's **one normally-open momentary button**, connecting **GPIO4 to GND**. GPIO5 is unused; no second button is needed.
 
-| Button | ESP32-S3 connections | Behavior |
-| --- | --- | --- |
-| Shutter / confirm | GPIO4 to GND | First press captures; next press after review confirms uploading that version |
-| Next filter | GPIO5 to GND | Cycle Original -> Rio -> Paris -> New York -> Pixel -> Original on the same captured photo |
+| Gesture | Behavior |
+| --- | --- |
+| Initial press | Capture one photo immediately after debounce |
+| Short press during review | On release, cycle Original -> Rio -> Paris -> New York -> Pixel -> Original on that same photo |
+| Fresh hold for 1.5 seconds during review | Confirm and upload the selected version once; do not advance the filter |
+| Fresh hold while awaiting PC receipt | Retransmit the same confirmed photo/ID |
 
-Use firmware internal pull-ups and debounce; no external pull-up is required for short bench wiring. On a four-leg tactile switch, the two legs on each internal side are already connected: use one terminal from each side that becomes connected only when pressed. EN/reset and BOOT are not these controls. Hold-to-cancel and sleep remain separate design work.
+Release the initial capture press before reviewing. Holding it through capture cannot confirm upload. Short presses take effect on release so starting a long press does not change the filter. The firmware uses an internal pull-up and 35 ms debounce; no external pull-up is required for short bench wiring. On a four-leg tactile switch, the two legs on each internal side are already connected: use one terminal from each side that becomes connected only when pressed. EN/reset and BOOT are not this control. Cancel/discard and sleep remain separate design work.
 
 The selected JPEG must be rendered before confirmation is accepted. Each filter starts from the unchanged original, rather than accumulating edits. Show the filter name and a letterboxed monochrome preview after every change. The capture is private/local while reviewing; only confirmation queues publication. This supersedes the historical automatic-on-first-shutter behavior.
 

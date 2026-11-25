@@ -2,7 +2,7 @@
 
 **November 23 update:** use [ESP32-S3 wiring and Creator setup](esp32-bringup.md) and the [active BOM](../bom.csv). The $39 allowance and Nordic wiring below are retained references; do not buy these parts for ESP32/OLED. TI translation remains required if returning to Nordic.
 
-November 24: PostPeer replaces the direct Meta app setup; Cloudinary remains the image host. The owner reports camera/OLED wired. Add shutter GPIO4 and filter GPIO5 buttons to GND: capture, cycle preview, then shutter confirms upload. See the current setup guide above.
+November 24: PostPeer replaces the direct Meta app setup; Cloudinary remains the image host. The owner reports camera/OLED wired. Reuse the one owned button from GPIO4 to GND: initial press captures, short presses cycle the preview, and a fresh 1.5-second hold confirms upload. GPIO5 is unused; button wiring is not yet confirmed. See the current setup guide above.
 
 Reviewed November 15, 2026; camera ownership, cart and regulator updated November 16. **Historical November 16 selection; no longer the active shopping list.** The archived [bom-nordic-reference.csv](../bom-nordic-reference.csv) now contains these Nordic parts; the old three Pi builds are preserved in [bom-pi-reference.csv](../bom-pi-reference.csv) and the [Linux reference parts list](parts-list.md).
 

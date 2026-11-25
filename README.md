@@ -34,7 +34,7 @@ The supplied credentials are saved in ignored .env; [.env.example](.env.example)
 - Capture and retain originals above 4 MP; create a separate posting copy.
 - Validate the implemented local Original/Rio/Paris/New York/Pixel presets and resizing on hardware. Independently adjustable saturation/contrast/hue and full-resolution filtered masters remain unfinished; proprietary filter matching is not claimed.
 - Show capture/upload status on the OLED; accurate color review needs a suitable screen or host view.
-- Shutter GPIO4 captures once; filter GPIO5 cycles Original/Rio/Paris/New York/Pixel with a monochrome preview; shutter again confirms upload. Both buttons connect to GND.
+- One button connects GPIO4 to GND: press to capture, then short-press to cycle Original/Rio/Paris/New York/Pixel with a monochrome preview; hold for 1.5 seconds to confirm upload. GPIO5 is unused. Release the capture press before reviewing.
 - Enqueue only confirmed photos, preserve them through offline periods and power loss, and recover without duplicate publication.
 - Distinguish durable backend receipt from confirmed Instagram publication.
 - Wake from a shutter, bound network attempts, manage peripheral power and measure complete-device sleep current.

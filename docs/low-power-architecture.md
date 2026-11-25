@@ -2,7 +2,7 @@
 
 **Current decision, November 23, 2026:** the owner is using **ESP32-S3 N16R8, Mega 5 MP and GME12864-11-12-13 OLED**, and accepts Creator for official Instagram publishing. See [setup](esp32-bringup.md) and [active BOM](../bom.csv). Chip/flash identification and read-only account authentication are tested. A PC queue/publisher is now implemented with simulated-service tests; USB bench firmware now implements capture/review/confirm and local posting-copy filters; physical validation remains.
 
-November 24: PostPeer replaces the direct Meta app setup; Cloudinary remains the image host. The owner reports camera/OLED wired. Add shutter GPIO4 and filter GPIO5 buttons to GND: capture, cycle preview, then shutter confirms upload. See the current setup guide above.
+November 24: PostPeer replaces the direct Meta app setup; Cloudinary remains the image host. The owner reports camera/OLED wired. Reuse the one owned button from GPIO4 to GND: initial press captures, short presses cycle the preview, and a fresh 1.5-second hold confirms upload. GPIO5 is unused; button wiring is not yet confirmed. See the current setup guide above.
 
 Target wireless path: camera SPI -> ESP32 -> Wi-Fi -> durable PC queue -> hosted JPEG -> PostPeer publishing. The implemented bench transport currently uses USB to the PC. The OLED supplies status/monochrome thumbnails, not color preview. Without the previous LCD's SD socket, camera-side persistent storage needs flash/SD design work. Quick wake, Wi-Fi and low standby power remain goals; local posting-copy filters are implemented but need hardware benchmarks.
 

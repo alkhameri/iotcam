@@ -23,7 +23,7 @@ The matching [ESP32-S3 firmware](../firmware/iotcam/iotcam.ino) must be flashed 
 # Receive confirmed photos to local storage; no public image upload or posting.
 .\.venv\Scripts\python.exe uploader.py bridge --port COM11
 
-# Receive and automatically publish each photo confirmed with the second shutter press.
+# Receive and automatically publish each photo confirmed with a fresh 1.5-second button hold.
 .\.venv\Scripts\python.exe uploader.py bridge --port COM11 --publish
 
 # Inspect saved jobs or advance one queued/pending job without the camera attached.
@@ -58,21 +58,23 @@ Build from the repository root on Windows:
 .\scripts\build-firmware.ps1
 ```
 
-This compiles only. It does not open the serial port, erase flash, upload firmware or format a filesystem. Build output is in ignored `build/firmware/`. The owner requested flashing after account setup and wiring are ready; camera/OLED are reported wired, but the two buttons are still needed. Before replacing firmware, preserve any existing flash image under ignored `private/` and recheck the current port.
+This compiles only. It does not open the serial port, erase flash, upload firmware or format a filesystem. Build output is in ignored `build/firmware/`. The owner requested flashing after account setup and wiring are ready; camera/OLED are reported wired and the owner has one button; its GPIO4-to-GND wiring is not yet confirmed. Before replacing firmware, preserve any existing flash image under ignored `private/` and recheck the current port.
 
 Pinned tools: Arduino CLI 1.6.0; ESP32 Arduino core 4.0.0; Arducam_Mega 3.0.0; Adafruit SSD1306 2.5.17, GFX 2.0.0, BusIO 1.17.4; JPEGDEC 1.8.5; JPEGENC 1.1.0. The build script fixes Arducam's `void` SPI wrapper returning the boolean result of `SPI.begin()` in its local downloaded copy. The already-initialized SPI bus retains GPIO12/13/11. It also adds `cmd /c call` to core 4.0.0's Windows prelink batch invocation so paths containing spaces work. Both fixes are applied only to the ignored downloaded dependencies. [Arducam source](https://github.com/ArduCAM/Arducam_Mega), [ESP32 Arduino source](https://github.com/espressif/arduino-esp32), [JPEG decoder](https://github.com/bitbank2/JPEGDEC), [JPEG encoder](https://github.com/bitbank2/JPEGENC).
 
 Target: ESP32-S3, quad 16 MB flash, octal PSRAM, UART0/CH343 serial (USB CDC-on-boot disabled), 3 MB app/9.9 MB FAT partition layout. The sketch does not mount or format the FAT region. It verifies 8 MB PSRAM, scans OLED addresses 0x3C/0x3D and checks the Mega 5 MP sensor ID. Missing hardware/allocation errors stop capture. A 15-second task watchdog bounds vendor camera operations that otherwise wait indefinitely; a watchdog reset can lose a photo still in PSRAM.
 
-| State | Shutter GPIO4 | Filter GPIO5 | Display |
-| --- | --- | --- | --- |
-| Ready | Capture one 5 MP JPEG | No action | Capture instructions |
-| Rendering | Ignored | Ignored | Filter name and rendering message |
-| Reviewing | Confirm and transmit selected version | Advance with wraparound | Filter name, index and monochrome image |
-| Awaiting PC receipt | Retransmit the same ID and files | No action | Awaiting receipt |
-| Saved on PC | Capture a new photo | No action | Stored, posted, failed or paused as reported by PC |
+| State | One button on GPIO4 | Display |
+| --- | --- | --- |
+| Ready | Press to capture one 5 MP JPEG | Capture/tap/hold instructions |
+| Capture/render in progress | Ignored; release before another action | Capture or rendering message |
+| Reviewing | Short release advances filter; a fresh 1.5-second hold confirms the selected version | Filter name, index and monochrome image |
+| Awaiting PC receipt | Fresh 1.5-second hold retransmits the same ID/files; short presses do nothing | Awaiting receipt |
+| Saved on PC | Fresh press captures a new photo | Stored, posted, failed or paused as reported by PC |
 
-Both buttons are normally open to GND, with internal pull-ups and 35 ms debounce. A held shutter cannot confirm its own capture. Inputs pressed during processing must be released before another action. Simultaneous presses while reviewing prioritize the filter and require a fresh confirmation. Failed rendering never publishes the previous filter's JPEG; the filter button retries. Discard/cancel and long-press shortcuts are not yet implemented.
+Connect the normally-open button between GPIO4 and GND. The firmware uses an internal pull-up and 35 ms debounce. GPIO5 is unused. Capture fires on the debounced down edge; review short presses fire on release. A long press is recognized once, after 1.5 seconds from the debounced down edge, without first changing the filter. Release after a long press does not change the filter or capture another photo.
+
+The initial capture hold cannot confirm its own photo. After processing, a stable release is required before another gesture. A receipt arriving during a retry hold cannot turn it into a new capture. Failed rendering never publishes the previous filter's JPEG; a short press retries that render. Discard/cancel is not yet implemented.
 
 Every filter re-decodes the unchanged original at half resolution. A small central 4:3 crop is resized to **1080 x 810** and the preset is applied locally, then JPEG-encoded. This posting copy is intentionally below 4 MP; the **2592 x 1944 or 2592 x 1936 original** is transferred separately and preserved in the PC queue. Full-resolution filtered masters and independently adjustable hue/saturation/contrast are not implemented. The original/Rio/Paris/New York/Pixel presets are original looks, not proprietary filter reproductions.
 
@@ -86,6 +88,6 @@ The OLED's 72 x 54 letterboxed, dithered preview is generated by decoding the ex
 .\scripts\test-firmware.ps1
 ```
 
-Nine Python tests use generated images and fake services: unconfirmed/corrupt transfers, durable restart, duplicate receipt, changed-content rejection, publishing only the posting copy, timeout replay, pending versus posted, provider failure, quota/auth pauses, account changes and fragmented serial transfer with acknowledgment only after commit. Native C++ tests exercise the shared controls/transforms and pinned codecs with both 5 MP dimensions: valid exports, five distinct filters, monochrome New York, unchanged originals, exact round-trip back to Original, debounce and state transitions. Generated fixtures stay in ignored `build/`.
+Nine Python tests use generated images and fake services: unconfirmed/corrupt transfers, durable restart, duplicate receipt, changed-content rejection, publishing only the posting copy, timeout replay, pending versus posted, provider failure, quota/auth pauses, account changes and fragmented serial transfer with acknowledgment only after commit. Native C++ tests exercise the shared controls/transforms and pinned codecs with both 5 MP dimensions: valid exports, five distinct filters, monochrome New York, unchanged originals, exact round-trip back to Original, single-button debounce, short/long boundary timing, one confirmation per hold, capture-hold suppression, processing release guards, retry/receipt transitions and millis rollover. Generated fixtures stay in ignored `build/`.
 
-The ESP32-S3 N16R8 build passed on November 24: 409,541 bytes of application storage and 50,508 bytes of static internal RAM reported by the compiler. The separate approximately 6.4 MiB PSRAM allocation still needs a boot-time test. Read-only PostPeer and Cloudinary authentication also passed. These checks do not establish physical camera behavior, PSRAM allocation at runtime, electrical power margin, button wiring or successful Instagram publication.
+The ESP32-S3 N16R8 build passed on November 24: the single-button firmware uses 409,609 bytes of application storage and 50,508 bytes of static internal RAM reported by the compiler. The separate approximately 6.4 MiB PSRAM allocation still needs a boot-time test. Read-only PostPeer and Cloudinary authentication also passed. These checks do not establish physical camera behavior, PSRAM allocation at runtime, electrical power margin, button wiring or successful Instagram publication.

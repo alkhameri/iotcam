@@ -16,7 +16,7 @@
 #include <SHA2Builder.h>
 #include "controls.h"
 
-constexpr int ShutterPin=4, FilterPin=5, SdaPin=8, SclPin=9;
+constexpr int ButtonPin=4, SdaPin=8, SclPin=9;
 constexpr int CsPin=10, MosiPin=11, SckPin=12, MisoPin=13;
 constexpr size_t OriginalCapacity=2560*1024, PostingCapacity=1536*1024;
 Adafruit_SSD1306 oled(128,64,&Wire,-1);
@@ -24,7 +24,7 @@ Arducam_Mega* camera=nullptr;
 JPEGDEC decoder;
 JPEGENC encoder;
 Review review;
-Debounce shutterButton, filterButton;
+Button button;
 uint8_t *original=nullptr, *posting=nullptr;
 uint16_t* pixels=nullptr;
 uint8_t preview[72*54];
@@ -35,9 +35,8 @@ bool oledReady=false, hardwareReady=false, previewReady=false;
 String incoming;
 
 void feedWatchdog() { esp_task_wdt_reset(); }
-void syncButtons() {
-  shutterButton.sync(digitalRead(ShutterPin)==LOW,millis());
-  filterButton.sync(digitalRead(FilterPin)==LOW,millis());
+void syncButton() {
+  button.sync(digitalRead(ButtonPin)==LOW,millis());
 }
 void show(const char* title, const char* detail=nullptr) {
   if (!oledReady) return;
@@ -156,7 +155,7 @@ void transfer() {
                 captureId,photo::name(review.selected),unsigned(originalSize),unsigned(postingSize),originalHash,postingHash);
   sendBytes(original,originalSize); sendBytes(posting,postingSize); Serial.write('\n'); Serial.flush();
   show("Awaiting PC receipt");
-  // Shutter retries the same immutable ID/files until the PC acknowledges.
+  // A fresh long press retries the same immutable ID/files until receipt.
 }
 void receiveStatus() {
   while(Serial.available()) {
@@ -176,7 +175,7 @@ void receiveStatus() {
 }
 void setup() {
   Serial.begin(921600);
-  pinMode(ShutterPin,INPUT_PULLUP); pinMode(FilterPin,INPUT_PULLUP); syncButtons();
+  pinMode(ButtonPin,INPUT_PULLUP); syncButton();
   esp_task_wdt_config_t watchdog={.timeout_ms=15000,.idle_core_mask=0,.trigger_panic=true};
   if(esp_task_wdt_reconfigure(&watchdog)==ESP_ERR_INVALID_STATE) esp_task_wdt_init(&watchdog);
   esp_task_wdt_add(nullptr);
@@ -203,25 +202,22 @@ void setup() {
   }
   Serial.printf("READY Mega sensor=0x%02x PSRAM=%u\n",sensor,unsigned(esp_psram_get_size()));
   hardwareReady=true;
-  show("Camera ready","Shutter: capture\nFilter: next look\nShutter: confirm");
-  syncButtons();
+  show("Camera ready","Press: capture\nTap: next filter\nHold 1.5s: upload");
+  syncButton();
 }
 void loop() {
   feedWatchdog(); receiveStatus();
   if(!hardwareReady) { delay(10); return; }
-  bool shutter=shutterButton.update(digitalRead(ShutterPin)==LOW,millis());
-  bool next=filterButton.update(digitalRead(FilterPin)==LOW,millis());
-  // If both are pressed together during review, change filter and require a fresh confirmation.
-  if(next && (review.mode==Mode::Review || review.mode==Mode::Rendering)) {
-    if(review.mode==Mode::Review) review.next();
+  ButtonEvent event=button.update(digitalRead(ButtonPin)==LOW,millis());
+  Action action=review.onButton(event);
+  if(action==Action::Render) {
     if(!render()) { error("Filter render failed"); review.mode=Mode::Rendering; }
-    syncButtons();
-  } else if(shutter) {
-    Action action=review.shutter();
-    if(action==Action::Capture) {
-      if(!capture()) { error("Capture/render failed"); review.mode=Mode::Ready; }
-    } else if(action==Action::Confirm || action==Action::Resend) transfer();
-    syncButtons();
+  } else if(action==Action::Capture) {
+    if(!capture()) { error("Capture/render failed"); review.mode=Mode::Ready; }
+  } else if(action==Action::Confirm || action==Action::Resend) {
+    transfer();
   }
+  // Discard the gesture used to start a blocking operation and wait for release.
+  if(action!=Action::None) syncButton();
   delay(2);
 }
