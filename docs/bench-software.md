@@ -95,6 +95,8 @@ Target: ESP32-S3, quad 16 MB flash, octal PSRAM, 3 MB app/9.9 MB FAT partition l
 
 Each capture explicitly reapplies JPEG and 5 MP configuration with bounded, stable-idle waits before entering the SDK's capture/FIFO path. This prevents cached settings alone from skipping a required configuration write. The decoded header must still report 2592 x 1944 or 2592 x 1936. Native delayed-busy/timeout tests exercise this sequence; see the [resolution investigation and hardware evidence](portable-setup.md#reasserting-capture-configuration-november-25).
 
+On November 25, that sequence and the enlarged buffer passed a physical capture with the camera on the owner's ESP32 3V3 connection: 2592 x 1944 original (2,827,193 bytes), 1080 x 810 posting JPEG and owner-confirmed preview. The original exceeded the former 2.5 MiB limit. The hotspot was unavailable during this capture, so publication remains a separate check.
+
 | State | One button on GPIO4 | Display |
 | --- | --- | --- |
 | Ready | Press to capture one 5 MP JPEG | Capture/tap/hold instructions |
