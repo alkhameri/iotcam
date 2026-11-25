@@ -6,6 +6,9 @@
 namespace photo {
 constexpr int Width = 1080, Height = 810;
 constexpr int MaxDecodeWidth = 1296, MaxDecodeHeight = 972;
+inline bool validOriginalDimensions(int width,int height) {
+  return width==2592 && (height==1944 || height==1936);
+}
 constexpr int FilterCount = 5;
 inline const char* name(int filter) {
   const char* names[] = {"Original", "Rio", "Paris", "New York", "Pixel"};

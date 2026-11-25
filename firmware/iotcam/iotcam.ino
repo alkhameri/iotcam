@@ -16,6 +16,7 @@
 #include <SHA2Builder.h>
 #include "controls.h"
 #include "buffers.h"
+#include "camera_config.h"
 #include "portable.h"
 
 constexpr int ButtonPin=4, ButtonGroundPin=6, SdaPin=8, SclPin=9;
@@ -72,6 +73,30 @@ uint8_t cameraDiagnostics(const char* stage) {
 bool isMega5MP(uint8_t id) {
   return id==SENSOR_5MP || id==SENSOR_5MP_1 || id==SENSOR_5MP_2;
 }
+struct CameraConfigBus {
+  ArducamCamera* instance;
+  uint32_t now() { return millis(); }
+  void pause(uint32_t ms) { feedWatchdog(); delay(ms); }
+  uint8_t read(uint8_t reg) { return instance->arducamCameraOp->readReg(instance,reg); }
+  void write(uint8_t reg,uint8_t value) { instance->arducamCameraOp->writeReg(instance,reg,value); }
+};
+bool configureStill(uint8_t sensor) {
+  auto* instance=camera->getCameraInstance();
+  instance->currentPixelFormat=CAM_IMAGE_PIX_FMT_NONE;
+  instance->currentPictureMode=CAM_IMAGE_MODE_NONE;
+  CameraConfigBus bus{instance};
+  uint32_t started=millis();
+  auto result=camera_config::apply5MP(bus,sensor);
+  Serial.printf("DIAG configure sensor=%02x format=%02x resolution=%02x result=%d elapsed=%u state=%02x\n",
+                sensor,camera_config::Jpeg,camera_config::stillMode(sensor),int(result),
+                unsigned(millis()-started),bus.read(camera_config::StateReg));
+  if(result!=camera_config::Result::Ready) return fail("Camera config timeout");
+  // The explicit sequence has completed. Prevent takePicture() from immediately
+  // rewriting format/resolution using its cached, single-idle-sample path.
+  instance->currentPixelFormat=CAM_IMAGE_PIX_FMT_JPG;
+  instance->currentPictureMode=CAM_IMAGE_MODE_WQXGA2;
+  return true;
+}
 int decodedBlock(JPEGDRAW* block) {
   for(int y=0;y<block->iHeight && block->y+y<decodeHeight;++y) {
     for(int x=0;x<block->iWidthUsed && block->x+x<decodeWidth;++x) {
@@ -85,7 +110,7 @@ bool decode(uint8_t* data,size_t size,bool half) {
   if(!decoder.openRAM(data,size,decodedBlock)) return fail("JPEG header invalid");
   int w=decoder.getWidth(),h=decoder.getHeight();
   Serial.printf("DIAG JPEG %dx%d bytes=%u half=%d\n",w,h,unsigned(size),half);
-  bool valid = half ? (w==2592 && (h==1944 || h==1936)) : (w==photo::Width && h==photo::Height);
+  bool valid = half ? photo::validOriginalDimensions(w,h) : (w==photo::Width && h==photo::Height);
   if(!valid) { decoder.close(); return fail("JPEG dimensions"); }
   decodeWidth=half ? w/2 : w; decodeHeight=half ? h/2 : h;
   decoder.setPixelType(RGB565_LITTLE_ENDIAN);
@@ -138,9 +163,11 @@ bool capture() {
   originalSize=postingSize=0;
   show("Capturing 5 MP...");
   SPI.beginTransaction(SPISettings(CameraSpiHz,MSBFIRST,SPI_MODE0));
-  if(!isMega5MP(cameraDiagnostics("before"))) {
+  uint8_t sensor=cameraDiagnostics("before");
+  if(!isMega5MP(sensor)) {
     SPI.endTransaction(); return fail("Camera SPI/power");
   }
+  if(!configureStill(sensor)) { SPI.endTransaction(); return false; }
   CamStatus status=camera->takePicture(CAM_IMAGE_MODE_WQXGA2,CAM_IMAGE_PIX_FMT_JPG);
   uint32_t size=camera->getTotalLength();
   cameraDiagnostics("after");
@@ -264,6 +291,9 @@ void setup() {
   CamStatus status=camera->begin();
   uint8_t sensor=camera->getCameraInstance()->cameraId;
   cameraDiagnostics("boot");
+  Serial.printf("DIAG camera firmware date=%u/%u/%u version=%02x sdkMode5MP=%02x\n",
+                unsigned(instance->verDateAndNumber[0]),unsigned(instance->verDateAndNumber[1]),
+                unsigned(instance->verDateAndNumber[2]),instance->verDateAndNumber[3],CAM_IMAGE_MODE_WQXGA2);
   SPI.endTransaction();
   if(status!=CAM_ERR_SUCCESS || !isMega5MP(sensor)) {
     error("5MP Mega not found"); return;

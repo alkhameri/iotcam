@@ -93,6 +93,8 @@ Pinned tools: Arduino CLI 1.6.0; ESP32 Arduino core 4.0.0; Arducam_Mega 3.0.0; A
 
 Target: ESP32-S3, quad 16 MB flash, octal PSRAM, 3 MB app/9.9 MB FAT partition layout. UART0/CH343 is the default console; the Mac native-USB option is described above. The original USB-only sketch did not mount the FAT region; standalone firmware uses it as LittleFS and only formats wholly erased storage, as documented in [portable setup](portable-setup.md). It verifies 8 MB PSRAM, scans OLED addresses 0x3C/0x3D and checks the Mega 5 MP sensor ID. Missing hardware/allocation errors stop capture. A 15-second task watchdog bounds vendor camera operations that otherwise wait indefinitely; a watchdog reset can lose a photo still in PSRAM.
 
+Each capture explicitly reapplies JPEG and 5 MP configuration with bounded, stable-idle waits before entering the SDK's capture/FIFO path. This prevents cached settings alone from skipping a required configuration write. The decoded header must still report 2592 x 1944 or 2592 x 1936. Native delayed-busy/timeout tests exercise this sequence; see the [resolution investigation and hardware evidence](portable-setup.md#reasserting-capture-configuration-november-25).
+
 | State | One button on GPIO4 | Display |
 | --- | --- | --- |
 | Ready | Press to capture one 5 MP JPEG | Capture/tap/hold instructions |
