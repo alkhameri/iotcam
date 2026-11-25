@@ -122,3 +122,19 @@ Sources: [Arducam supply specification](https://docs.arducam.com/Arduino-SPI-cam
 The owner subsequently confirmed camera VCC on 5V, OLED VCC on 3V3, and reported every jumper checked against Arducam's B0401 connector image. That reference image orders the camera connector VCC/GND/SCK/MISO/MOSI/CS from left to right; the active firmware maps these to 5V/GND/GPIO12/GPIO13/GPIO11/GPIO10. `SPI.begin` takes SCK/MISO/MOSI/SS in that order, and the source uses exactly 12/13/11/10. Arducam's default ESP32 Node pin choices in the guide are different; use the explicit S3 mapping in [the wiring table](esp32-bringup.md#arducam-mega-six-wires-spi). The product illustration does not establish the owned unit's exact SKU or show its installed cable orientation.
 
 A fresh boot check after this confirmation still reported reset ID/state/FIFO all 00 and Camera SPI/power. No firmware change or reflash was made for this pinout verification. The reported supply selections match the specification, but voltage at the camera, continuity, connector orientation and driver behavior are not independently verified.
+
+### Independent SPI probe
+
+[spi_probe.ino](../firmware/spi_probe/spi_probe.ino) is a temporary, register-only diagnostic. It uses the same camera GPIOs and keeps GPIO6 as an input, but excludes the Arducam library, photo buffers, capture commands, networking and publication. It checks output feedback on CS/MOSI/SCK, samples the MISO input with weak internal pull-up/down while CS is high, and compares hardware mode-0 SPI at 1 and 8 MHz with slow GPIO-generated SPI. It writes/restores the documented test register (0x00) and issues the documented reset command; these tests do not take a photo. The diagnostic ends with CS high and the clock low.
+
+Build using the already-installed toolchain from the repository root:
+
+```powershell
+.\build\tools\arduino-cli.exe compile --jobs 4 --fqbn 'esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,CDCOnBoot=default' --config-file build/arduino-cli.yaml --build-path build/spi-probe firmware/spi_probe
+```
+
+The diagnostic build passed (353,289-byte sketch, 24,796-byte static RAM), its application-only flash at 0x10000 passed hash verification, and it completed the three bus tests on hardware. The production application binary remains preserved in ignored `build/firmware/`; its SHA-256 is checked before replacement/restoration. Restore the main camera application after diagnosis; the probe has no shutter or upload workflow.
+
+With the owner-reported 5V camera supply and all camera wires attached, each of GPIO10/11/12 read back LOW when driven LOW and HIGH when driven HIGH at the MCU pads. MISO read 0 with both pull-up and pull-down. Hardware SPI started successfully, but ID/status/test-register reads were all 00 at both speeds and with GPIO-generated SPI. This reproduces the failure without the camera SDK or JPEG pipeline; MCU output feedback does not establish continuity to the camera.
+
+The owner then disconnected only MISO from GPIO13 with USB unplugged and reconnected power. Both MISO checks now read pull-up=1, pull-down=0, demonstrating that the isolated ESP32 input responds. This locates the low level on the attached camera/cable path, without distinguishing intended camera drive, power, cable continuity or component failure. The next requested comparison reconnects MISO and temporarily returns camera VCC to 3V3 with the same diagnostic. No camera captures or publication occurred. Logs remain under ignored `private/`.
