@@ -1,6 +1,6 @@
 # ESP32-S3 wiring and Instagram setup
 
-Updated November 25, 2026. Active hardware is ESP32-S3 N16R8, Mega 5 MP and SSD1306 GME12864 OLED. Creator/PostPeer/Cloudinary setup works: three owner-confirmed photos were published via the USB/PC path. The owner now reports the camera working from another ESP32 3V3 pin, with STM32 removed; see the [power correction](portable-setup.md#current-camera-power-november-25). The owner requires no-PC operation through an iPhone hotspot; see [portable setup](portable-setup.md) for direct HTTPS firmware, local flash storage, battery requirements and GPIO5 haptics. The earlier USB-only credential/transport restriction is superseded for this own-device experiment.
+Updated November 25, 2026. Active hardware is ESP32-S3 N16R8, Mega 5 MP and SSD1306 GME12864 OLED. Creator/PostPeer/Cloudinary setup works: three owner-confirmed photos were published via USB/PC, followed by the first standalone Wi-Fi publication on November 25. The owner confirmed the OLED success message and the device reported an empty queue; see the [publication record](portable-setup.md#first-standalone-publication-november-25). The owner now reports the camera working from another ESP32 3V3 pin, with STM32 removed; see the [power correction](portable-setup.md#current-camera-power-november-25). The owner requires no-PC operation through an iPhone hotspot; see [portable setup](portable-setup.md) for direct HTTPS firmware, local flash storage, battery requirements and GPIO5 haptics. The earlier USB-only credential/transport restriction is superseded for this own-device experiment.
 
 ## Hardware identification
 
@@ -8,7 +8,7 @@ Updated November 25, 2026. Active hardware is ESP32-S3 N16R8, Mega 5 MP and SSD1
 | --- | --- | --- |
 | ESP32-S3 N16R8 | Owner marking; esptool 5.6.0 identified S3 revision v0.2, embedded 8 MB PSRAM and 16 MB quad flash on COM11 | Exact carrier/regulator and peripheral current; 8 MB PSRAM detected and all image buffers allocated after flashing |
 | GME12864-11-12-13 V3.22 | Owner marking; manufacturer specifies SSD1306, 128 x 64 monochrome, four-pin I2C, 3.3-5 V module supply | I2C acknowledgment and driver initialization pass; owner confirms text, photo preview and filter cycling work; monochrome only |
-| Arducam Mega 5 MP | Owner reports purchased and on hand | ID 0x85 and 2592 x 1944 capture pass with separate STM32 5V camera supply; autofocus SKU remains unconfirmed; do not buy again |
+| Arducam Mega 5 MP | Owner reports purchased and on hand | ID 0x85; two 2592 x 1944 captures and first standalone publication pass on current ESP32 3V3 camera supply; autofocus SKU remains unconfirmed; do not buy again |
 
 The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner subsequently confirmed camera, display and one-button wiring November 24 and authorized flashing. The camera application is restored after the temporary SPI probe; startup, physical capture and filter previews passed November 24 with the separate STM32 camera supply; the November 25 power correction below supersedes that supply. See the [flash and validation record](bench-software.md#first-flash-november-24-2026).
 
@@ -70,7 +70,7 @@ GPIO4 ---- normally-open button ---- GPIO6 ---- jumper ---- actual GND
 
 GPIO6 is an ordinary GPIO on the ESP32-S3 and unused by the camera/OLED allocation. Firmware explicitly reserves it as **INPUT** with no pull-up, before initializing peripherals. The separate wire to an actual GND header pin provides ground; GPIO6 alone does not. Never configure this grounded GPIO6 as an output HIGH or assign it to another peripheral. This firmware is now flashed. Unplug USB before changing wiring. If replacing it with other firmware, disconnect the ground jumper unless that firmware also keeps GPIO6 as an input; an output HIGH would conflict with the ground connection. [ESP32-S3 GPIO roles and configuration](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/gpio.html).
 
-Use two button terminals that are connected only while pressed; a permanent internal connection would hold GPIO4 low. The owner confirms photo preview and filter cycling work after capture. Long-press USB transfer/publication also passed for three owner-confirmed photos; standalone wireless results are tracked in the portable guide.
+Use two button terminals that are connected only while pressed; a permanent internal connection would hold GPIO4 low. The owner confirms photo preview and filter cycling work after capture. Long-press confirmation passed for three USB/PC publications and the first standalone hotspot publication; detailed results are in the portable guide.
 
 | Gesture | Behavior |
 | --- | --- |
@@ -106,7 +106,7 @@ Sources: [Instagram requirements and request](https://www.postpeer.dev/docs/plat
 
 ### 3. Cloudinary image hosting
 
-Cloudinary credentials are kept in ignored `.env` and, for standalone use, provisioned into device NVS. Authentication and three selected-JPEG uploads through the USB/PC path passed. Both uploaders make signed uploads and pass the public HTTPS URL to PostPeer; no unsigned preset is needed. Originals stay local.
+Cloudinary credentials are kept in ignored `.env` and, for standalone use, provisioned into device NVS. Authentication, three selected-JPEG uploads through USB/PC, and the first standalone selected-JPEG upload/publication passed. Both uploaders make signed uploads and pass the public HTTPS URL to PostPeer; no unsigned preset is needed. Originals stay local.
 
 The free Image and Video APIs plan has usage limits; see [pricing](https://cloudinary.com/pricing). Cloudinary hosts images, not the uploader. Keep posting copies available while publication is pending; deleting a URL early can break posting. Cleanup and quota monitoring need implementation.
 
@@ -120,6 +120,6 @@ Sources: [credential setup](https://cloudinary.com/documentation/dev_kickstart_a
 
 Current standalone path: **Mega -> ESP32 flash queue -> Wi-Fi/iPhone hotspot -> Cloudinary -> PostPeer -> Instagram**. No PC publisher is needed after provisioning. The USB/PC path remains a tested fallback. Cloudinary hosts posting JPEGs; PostPeer handles Instagram publication. See [portable setup](portable-setup.md) for the current implementation, validation and power limitations.
 
-Account setup and owner-confirmed wiring permitted flashing November 24. PSRAM, OLED, 5 MP capture, filters, USB receipt and three Instagram publications have passed. The standalone firmware builds and has been flashed; hotspot/API and storage-recovery checks are recorded in [portable validation](portable-setup.md#validation-and-limits). The first Wi-Fi attempt triggered the brownout detector; the next validation uses the owner's newly working ESP32 3V3 camera connection, without STM32. Brownout protection remains enabled.
+Account setup and owner-confirmed wiring permitted flashing November 24. PSRAM, OLED, 5 MP capture, filters, USB receipt and three USB/PC Instagram publications passed. The installed standalone firmware subsequently completed full 5 MP capture, Pixel review, flash save and direct hotspot publication on November 25. This uses the owner's working ESP32 3V3 camera connection, without STM32; the initial Wi-Fi brownout is historical. Brownout protection remains enabled. Electrical margin, power-loss recovery, phone downloads, motor feedback and battery/sleep behavior still need validation; see [portable results](portable-setup.md#validation-and-limits).
 
 The original flash is backed up locally; all dumps can contain credentials and must stay ignored. The [active BOM](../bom.csv) records owned hardware and missing battery circuitry. The historical $39 Nordic allowance is not an ESP32 completion estimate.
