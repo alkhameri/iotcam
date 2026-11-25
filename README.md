@@ -2,7 +2,7 @@
 
 Build a Wi-Fi/BLE camera with at least 4 MP originals, local photo filters, preview, an automatic upload queue, quick shutter wake and low-power sleep, eventually on a custom PCB.
 
-**Current prototype, November 23, 2026: ESP32-S3 N16R8 + owned Arducam Mega 5 MP + GME12864-11-12-13 V3.22 OLED.** The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only plan.
+**Current prototype, November 24, 2026: ESP32-S3 N16R8 + owned Arducam Mega 5 MP + GME12864-11-12-13 V3.22 OLED.** The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. PostPeer is now the publishing provider because direct Meta developer verification is blocked. This supersedes the Nordic-first and personal-account-only plan.
 
 Start with the [wiring and account setup guide](docs/esp32-bringup.md). [bom.csv](bom.csv) records the active hardware. The former $39 Nordic allowance is preserved in [bom-nordic-reference.csv](bom-nordic-reference.csv) and the [Nordic reference list](docs/nordic-parts-list.md); it is no longer the next shopping list.
 
@@ -20,21 +20,22 @@ flowchart LR
     ESP -->|I2C| OLED[SSD1306 status and monochrome thumbnail]
     ESP -->|Wi-Fi upload| PC[Computer: durable queue and publisher]
     PC --> HOST[Cloudinary: posting JPEG URL]
-    PC -->|Create container and publish| META[Meta official API]
-    HOST -->|Meta fetches JPEG| META
-    META --> IG[Instagram Creator account]
+    PC -->|Publish and poll result| PP[PostPeer]
+    HOST -->|Fetch posting JPEG| PP
+    PP --> IG[Instagram Creator account]
 ~~~
 
-The existing computer hosts the initial uploader and must remain awake and reachable. Cloudinary's free Image and Video API plan is the proposed image host; no paid scheduler or Pi is needed. The [setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account) covers the Instagram Login route, permissions, token lifetime and account signup. Account creation alone does not implement posting.
+The existing computer hosts the initial uploader and must remain awake and reachable. Cloudinary hosts posting JPEGs; PostPeer provides publishing within the chosen plan's quota. No Pi is needed. The [setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account) covers connecting the Creator account through PostPeer and configuring Cloudinary. Both API credentials passed read-only authentication; Instagram connection and actual publication still need validation.
 
-Copy [.env.example](.env.example) to ignored .env and fill secrets locally. Meta/Cloudinary credentials stay in the backend; the device will use Wi-Fi settings and a separate limited upload credential. Keep credentials, sessions, private photos and generated firmware out of Git.
+The supplied credentials are saved in ignored .env; [.env.example](.env.example) contains placeholders only. PostPeer/Cloudinary credentials stay in the backend; the device will use Wi-Fi settings and a separate limited upload credential. Keep credentials, sessions, private photos and generated firmware out of Git.
 
 ## Features still to implement and validate
 
 - Capture and retain originals above 4 MP; create a separate posting copy.
 - Apply saturation, contrast, hue, resizing, pixel effects and original Rio/Paris/New York inspired presets locally. Exact proprietary filter matching is not established.
 - Show capture/upload status on the OLED; accurate color review needs a suitable screen or host view.
-- Enqueue captures automatically, preserve photos through offline periods and power loss, and recover without duplicate publication.
+- Shutter GPIO4 captures once; filter GPIO5 cycles Original/Rio/Paris/New York/Pixel with a monochrome preview; shutter again confirms upload. Both buttons connect to GND.
+- Enqueue only confirmed photos, preserve them through offline periods and power loss, and recover without duplicate publication.
 - Distinguish durable backend receipt from confirmed Instagram publication.
 - Wake from a shutter, bound network attempts, manage peripheral power and measure complete-device sleep current.
 

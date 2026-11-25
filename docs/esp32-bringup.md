@@ -1,6 +1,6 @@
 # ESP32-S3 wiring and Instagram setup
 
-Updated November 23, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. Firmware and the uploader still need implementation; nothing has been flashed or published.
+Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. Firmware and the uploader still need implementation; nothing has been flashed or published.
 
 ## Hardware identification
 
@@ -10,7 +10,7 @@ Updated November 23, 2026. The owner is using ESP32 instead of nRF7002 DK and ha
 | GME12864-11-12-13 V3.22 | Owner marking; manufacturer specifies SSD1306, 128 x 64 monochrome, four-pin I2C, 3.3-5 V module supply | Match GND/VCC/SCL/SDA silkscreen and scan address |
 | Arducam Mega 5 MP | Owner reports purchased and on hand | Exact revision/autofocus SKU and successful capture; do not buy again |
 
-The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The camera and display are not connected yet.
+The USB bridge is CH343. `esptool --port COM11 --no-stub flash-id` entered the ROM loader and reset the board afterwards; it did not write or erase flash. COM numbers can change. The owner reports camera and display wired November 24; buttons are still needed. Electrical operation has not been tested.
 
 ## Wiring
 
@@ -46,7 +46,16 @@ GPIO8-13 are exposed on Espressif's [S3 DevKitC reference](https://docs.espressi
 
 The 3.3 V camera supply follows Arducam's ESP32 wiring. Its specified consumption is up to 1 W, so check the actual board regulator's capacity and rail under camera plus Wi-Fi load. Its spare current is unverified. If inadequate, use a verified external regulated 3.3 V supply for camera VCC, join grounds and leave its output separate from the ESP32's 3V3 output. An owned fixed 3.3 V MP1584EN could serve after output measurement; ownership is not assumed. Never power the camera from GPIO. The Mega also accepts 5 V VCC, but ESP32 GPIO must not receive 5 V. No Nordic TI translators are needed here.
 
-An optional shutter button can connect GPIO4 to GND, with pull-up, debounce and wake configuration in firmware. Initial bench capture can use a serial command. EN/reset is not a shutter.
+Two normally-open momentary buttons are now required:
+
+| Button | ESP32-S3 connections | Behavior |
+| --- | --- | --- |
+| Shutter / confirm | GPIO4 to GND | First press captures; next press after review confirms uploading that version |
+| Next filter | GPIO5 to GND | Cycle Original -> Rio -> Paris -> New York -> Pixel -> Original on the same captured photo |
+
+Use firmware internal pull-ups and debounce; no external pull-up is required for short bench wiring. On a four-leg tactile switch, the two legs on each internal side are already connected: use one terminal from each side that becomes connected only when pressed. EN/reset and BOOT are not these controls. Hold-to-cancel and sleep remain separate design work.
+
+The selected JPEG must be rendered before confirmation is accepted. Each filter starts from the unchanged original, rather than accumulating edits. Show the filter name and a letterboxed monochrome preview after every change. The capture is private/local while reviewing; only confirmation queues publication. This supersedes the historical automatic-on-first-shutter behavior.
 
 The OLED can show status/menu text and a monochrome composition thumbnail, **not accurate color-filter preview**. It has no microSD socket. A durable camera-side offline queue needs a deliberate flash partition or separate SD interface; camera FIFO and PSRAM are volatile. No partition or SD card has been changed.
 
@@ -56,52 +65,41 @@ The OLED can show status/menu text and a monochrome composition thumbnail, **not
 
 In the Instagram profile menu, find **Account type and tools**, then **Switch to professional account**, then **Creator** (wording can vary). Professional accounts are public. Keep normal account security/2FA enabled; no Instagram password belongs in the device or chat. [Professional accounts](https://help.instagram.com/502981923235522), [Meta overview](https://developers.facebook.com/documentation/instagram-platform/overview).
 
-### 2. Create the Meta developer app
+### 2. Connect Instagram through PostPeer (current choice)
 
-Register at [Meta for Developers](https://developers.facebook.com/apps/). Use the documented **Instagram API with Instagram Login** route for this own-account prototype:
+The owner chose PostPeer on November 24 because Meta developer phone verification is blocked. Use PostPeer's default hosted Instagram connection, not its optional bring-your-own-Meta-app mode. This keeps the Creator requirement but removes the need to register our own Meta app for the prototype. The earlier direct-Meta route is a future alternative, not the current setup.
 
-1. Create an app named `iotcam`. Meta's documented flow uses **Other**, then app type **Business**; app type is separate from the Instagram account being Creator.
-2. Add the **Instagram** product; open **API setup with Instagram login**.
-3. Add your Creator account for testing, complete login and accept any Instagram tester invitation shown.
-4. Grant `instagram_business_basic` and `instagram_business_content_publish`.
-5. Select **Generate token** for that account and save the Instagram User access token locally.
+1. Sign in to the [PostPeer dashboard](https://www.postpeer.dev/dashboard) and connect Instagram. Alternatively our local setup command can obtain the authorization URL from `GET /v1/connect/instagram` and open it in the browser.
+2. Sign in to the intended Creator account and approve access. PostPeer handles the OAuth callback; credentials do not go into the ESP32.
+3. List `GET /v1/connect/integrations`, select the `platform: instagram` integration, and save its `id` as `POSTPEER_ACCOUNT_ID` in ignored `.env`. This is a PostPeer integration ID, not the Meta numeric user ID.
+4. Keep the service connected and check its quota. Free credits are limited; do not assume unlimited publishing or purchase an upgrade automatically.
 
-No linked Facebook Page is needed for this route. Own-account testing uses Standard Access with the appropriate app role; unrelated users require a separate Advanced Access/App Review deployment. [App creation](https://developers.facebook.com/documentation/instagram-platform/create-an-instagram-app), [Instagram Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login), [access levels](https://developers.facebook.com/documentation/instagram-platform/overview).
+Requests use `x-access-key` against `https://api.postpeer.dev`. The saved API key passed `GET /v1/health/auth` on November 24. At that check, no Instagram integration was connected; authentication success alone does not establish publication readiness. An Instagram authorization page was opened for the owner to complete.
 
-Meta also now recommends **Unified Login** for new integrations. That separate setup uses a business portfolio, different permissions and `graph.facebook.com`. This guide deliberately uses the still-documented dashboard-token Instagram Login route with `graph.instagram.com`. If the dashboard only offers Unified Login, record the visible option so we can adapt; do not mix the two routes' tokens, scopes or IDs.
+Sources: [Instagram requirements and request](https://www.postpeer.dev/docs/platforms/instagram), [connection flow](https://www.postpeer.dev/docs/social-accounts/connect), [credit usage](https://www.postpeer.dev/docs/usage).
 
-Dashboard tokens are documented as valid for 60 days; ordinary OAuth short-lived tokens last one hour. The backend will verify expiry and implement refresh before expiration. Refresh needs a valid long-lived token at least 24 hours old. The account ID can be obtained from `/me?fields=user_id,username`. [Token generation](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started), [refresh rules](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login).
+### 3. Cloudinary image hosting
 
-### 3. Create a free Cloudinary account
+The owner supplied Cloudinary credentials, saved only in ignored `.env`. A read-only authenticated `GET /ping` returned `status: ok` on November 24; no image was uploaded. The backend will make signed uploads of the chosen posting JPEG and pass the returned public HTTPS URL to PostPeer. No unsigned preset is needed. Originals stay local.
 
-Meta must fetch photo posts from a public image URL; a LAN address or file on this PC is insufficient. Cloudinary is the proposed image host, not a scheduling service; another public HTTPS image host could replace it.
+The free Image and Video APIs plan has usage limits; see [pricing](https://cloudinary.com/pricing). Cloudinary hosts images, not the uploader. Keep posting copies available while publication is pending; deleting a URL early can break posting. Cleanup and quota monitoring need implementation.
 
-1. Choose **Image and Video APIs — Free** at [Cloudinary](https://cloudinary.com/pricing), not the separate Assets/DAM trial. The checked plan is $0, no card required, with 25 monthly usage credits; it is not unlimited.
-2. Open Console settings -> **API Keys** for the **cloud name**, **API key** and **API secret**.
-3. Keep credentials on the computer. The backend will make signed uploads and pass the returned HTTPS JPEG URL to Meta; no unsigned upload preset is needed.
+Sources: [credential setup](https://cloudinary.com/documentation/dev_kickstart_acct_setup), [signed uploads](https://cloudinary.com/documentation/upload_images), [authenticated ping](https://cloudinary.com/documentation/admin_api#ping).
 
-[Credential setup](https://cloudinary.com/documentation/dev_kickstart_acct_setup), [upload documentation](https://cloudinary.com/documentation/upload_images), [Meta public-media requirement](https://developers.facebook.com/documentation/instagram-platform/content-publishing).
+### 4. Local configuration
 
-Expose only posting copies, retaining originals locally. Keep the hosted copy available until Meta has fetched/published it; clean up afterwards to control storage usage.
-
-### 4. Save credentials locally
-
-Copy [.env.example](../.env.example) to `.env` in the repository root, then edit locally. Git ignores `.env`. Do not paste passwords/tokens/API secrets into chat or tracked files; report only which fields are ready.
-
-Fill `INSTAGRAM_ACCESS_TOKEN`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. `INSTAGRAM_USER_ID` can be discovered from the token. Wi-Fi provisioning will also need `WIFI_SSID` and `WIFI_PASSWORD`. An Instagram App Secret is unnecessary for initial dashboard-token testing; add it only if a later OAuth implementation needs it.
-
-This template does not run software yet. Meta/Cloudinary credentials belong in the backend; the device needs Wi-Fi configuration and a separate limited upload credential.
+[.env.example](../.env.example) lists placeholder fields. The supplied PostPeer and Cloudinary credentials are already in the ignored root `.env`; do not overwrite that file with the example. `POSTPEER_ACCOUNT_ID` is filled after the account connection. Service credentials stay on the PC, outside Git and firmware. Wi-Fi credentials will be needed for the later wireless transport; a USB bench path can use the already attached board without them.
 
 ## Implementation and flashing sequence
 
-Proposed path: **Mega -> ESP32-S3 -> Wi-Fi -> this PC's durable queue -> Cloudinary JPEG URL -> Meta -> Instagram**. Cloudinary hosts images, not our worker. The PC must remain awake, online and reachable, initially on the same LAN as the camera. No Pi or paid scheduler is required; remote use needs a reachable backend or later deployment.
+Proposed wireless path: **Mega -> ESP32-S3 -> Wi-Fi -> this PC's durable queue -> Cloudinary JPEG URL -> PostPeer -> Instagram**. A USB bench transport can validate the same queue before wireless provisioning. Cloudinary hosts images, not our worker. The PC must remain awake, online and reachable, initially on the same LAN as the camera. No Pi is required; use the selected PostPeer plan within its quota; remote use needs a reachable backend or later deployment.
 
 After account setup and wiring are ready:
 
 1. Implement/build firmware for the memory variant; validate PSRAM, OLED text and camera identification.
-2. Capture/inspect a 2592 x 1944 JPEG locally. Preserve it and create a separate supported posting copy (for example JPEG/sRGB 1080 x 1080). Local filters remain separate unfinished work.
+2. Capture/inspect a 2592 x 1944 JPEG locally. Preserve it and create a separate supported posting copy (for example JPEG/sRGB 1080 x 1080). Implement the confirmed capture/review/confirm state machine and local filters on a posting copy; never overwrite the original.
 3. Implement an authenticated receiver that durably saves captures before acknowledging receipt. Distinguish queued, delivered, posted, failed and needs-login.
-4. Check account identity/permissions, upload a chosen posting copy, create/check a Meta media container and call `media_publish`. Save the returned media ID; reconcile uncertain timeouts before retrying to avoid duplicates.
+4. Verify the connected PostPeer account, upload the confirmed posting JPEG to Cloudinary, and submit `POST /v1/posts` with a stable `idempotencyKey`. Save `postId` and poll `GET /v1/posts/{postId}`. HTTP 202 can represent pending, publishing or failed; only a confirmed Instagram result means posted. Retry the same request/key after an uncertain timeout; do not create a new post ID locally.
 5. Flash after the owner's account-and-wiring prerequisite is met; test capture, Wi-Fi, the agreed test publication, recovery and sleep. Review existing firmware/backup needs before replacement; any flash dump may contain secrets and must stay ignored.
 
-Only chip/flash identification is tested. The [active BOM](../bom.csv) records owned hardware and unresolved storage/power needs. The historical $39 Nordic allowance is not an ESP32 completion estimate.
+Chip/flash identification and read-only service authentication are tested; capture, preview and publication are not. The [active BOM](../bom.csv) records owned hardware and unresolved storage/power needs. The historical $39 Nordic allowance is not an ESP32 completion estimate.

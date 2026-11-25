@@ -2,6 +2,8 @@
 
 **November 23 update:** use [ESP32-S3 wiring and Creator setup](esp32-bringup.md) and the [active BOM](../bom.csv). The $39 allowance and Nordic wiring below are retained references; do not buy these parts for ESP32/OLED. TI translation remains required if returning to Nordic.
 
+November 24: PostPeer replaces the direct Meta app setup; Cloudinary remains the image host. The owner reports camera/OLED wired. Add shutter GPIO4 and filter GPIO5 buttons to GND: capture, cycle preview, then shutter confirms upload. See the current setup guide above.
+
 Reviewed November 15, 2026; camera ownership, cart and regulator updated November 16. **Historical November 16 selection; no longer the active shopping list.** The archived [bom-nordic-reference.csv](../bom-nordic-reference.csv) now contains these Nordic parts; the old three Pi builds are preserved in [bom-pi-reference.csv](../bom-pi-reference.csv) and the [Linux reference parts list](parts-list.md).
 
 **Remaining parts allowance: $39 before shipping/tax** (the display currently adds **$9.12 shipping**), including allowances for adapters, passives, and USB cables you might already own. This is a bench-development kit for 5 MP capture, preview, storage, filtering experiments, and Wi-Fi transfer. Firmware still needs implementation, and full-resolution filter performance and personal-account Instagram publication are unproven. The Arducam Mega is already purchased; this allowance excludes the optional ESP32 backup and the ten-pack USB-C upgrade in the [cart review](cart-review-2026-11-16.md). It is not a completed portable camera or a final low-power PCB BOM.

@@ -54,7 +54,7 @@ Start with a JPEG/sRGB posting profile such as 1080 × 1080 or 1080 × 1350 and 
 
 ## Official publishing for the current prototype
 
-The owner agreed November 23 to switch to Creator. Use [Meta and Cloudinary setup](esp32-bringup.md#account-setup-official-publishing-to-your-creator-account): capture -> durable PC queue -> public posting JPEG -> Meta publication. Credentials stay in the backend and originals are preserved. No publication is tested. Queue recovery requirements below still apply, but the private API is not selected.
+The owner agreed November 23 to switch to Creator. November 24 selects PostPeer after direct Meta developer verification failed. Use [PostPeer and Cloudinary setup](esp32-bringup.md#account-setup-official-publishing-to-your-creator-account): capture -> local filter review -> shutter confirmation -> durable PC queue -> Cloudinary posting JPEG -> PostPeer publication. GPIO5 cycles filters with wraparound; GPIO4 captures/confirms. The OLED shows the chosen version in monochrome with its filter name, not a color-accurate preview. Credentials stay in the backend and originals are preserved. No publication is tested. Queue recovery requirements below still apply, but the private API is not selected.
 
 ## Personal account publishing
 
@@ -62,7 +62,7 @@ The owner agreed November 23 to switch to Creator. Use [Meta and Cloudinary setu
 
 Keep personal-account support as an experimental adapter. [instagrapi's own documentation](https://github.com/subzeroid/instagrapi/blob/master/docs/index.md) describes password/2FA or session login and photo uploads. It is not Meta OAuth, and a successful initial upload does not establish long-term reliability. Session challenges can require the owner to intervene; account restrictions remain possible.
 
-Set up the account through a private local interface on a phone/computer rather than typing a password on the camera. Store credentials/session data outside the repository with restricted access. Automatic mode enqueues each shutter capture without a second per-photo approval. Show the selected account and clear states: queued, sending, posted, needs login, or failed.
+Set up the account through a private local interface on a phone/computer rather than typing a password on the camera. Store credentials/session data outside the repository with restricted access. The historical automatic mode enqueued each shutter capture; the active November 24 interaction now requires a second shutter press after filter review. Show the selected account and clear states: queued, sending, posted, needs login, or failed.
 
 Proposed queue behavior:
 
