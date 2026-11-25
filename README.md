@@ -8,7 +8,7 @@ Start with the [wiring and account setup guide](docs/esp32-bringup.md). [bom.csv
 
 ## What exists
 
-This repository contains design records, BOMs and a placeholder configuration example. **Firmware and upload software are not implemented. Nothing has been flashed or posted.** A read-only esptool query on COM11 identified ESP32-S3 revision v0.2, 8 MB embedded PSRAM and 16 MB flash. This is identification, not a camera, memory-allocation or upload test.
+This repository contains design records, BOMs and a [PC uploader](docs/bench-software.md) with a durable local queue, Cloudinary uploads and PostPeer publishing/recovery. The USB receiver is implemented and software tests pass; matching firmware is being prepared. **Nothing has been flashed or posted.** A read-only esptool query on COM11 identified ESP32-S3 revision v0.2, 8 MB embedded PSRAM and 16 MB flash. This is identification, not a camera, memory-allocation or upload test.
 
 The display family uses four-pin SSD1306 I2C. It can show menus, upload status and a monochrome thumbnail, but cannot satisfy accurate color-filter preview. It has no SD socket; durable offline camera storage still needs implementation and possibly an SD interface. The exact carrier's regulator capacity needs checking.
 
@@ -25,7 +25,7 @@ flowchart LR
     PP --> IG[Instagram Creator account]
 ~~~
 
-The existing computer hosts the initial uploader and must remain awake and reachable. Cloudinary hosts posting JPEGs; PostPeer provides publishing within the chosen plan's quota. No Pi is needed. The [setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account) covers connecting the Creator account through PostPeer and configuring Cloudinary. Both API credentials passed read-only authentication; Instagram connection and actual publication still need validation.
+The existing computer hosts the initial uploader and must remain awake and reachable. Cloudinary hosts posting JPEGs; PostPeer provides publishing within the chosen plan's quota. No Pi is needed. The [setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account) covers connecting the Creator account through PostPeer and configuring Cloudinary. Both API credentials passed read-only authentication; the Creator integration is connected and its ID saved locally. Actual publication still needs validation.
 
 The supplied credentials are saved in ignored .env; [.env.example](.env.example) contains placeholders only. PostPeer/Cloudinary credentials stay in the backend; the device will use Wi-Fi settings and a separate limited upload credential. Keep credentials, sessions, private photos and generated firmware out of Git.
 

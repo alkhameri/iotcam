@@ -1,6 +1,6 @@
 # ESP32-S3 wiring and Instagram setup
 
-Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. Firmware and the uploader still need implementation; nothing has been flashed or published.
+Updated November 24, 2026. The owner is using ESP32 instead of nRF7002 DK and has agreed to switch Instagram to Creator for official publishing. This supersedes the Nordic-first and personal-account-only decisions. The [PC uploader](bench-software.md) is implemented and tested with fake services; firmware and hardware validation remain; nothing has been flashed or published.
 
 ## Hardware identification
 
@@ -74,7 +74,7 @@ The owner chose PostPeer on November 24 because Meta developer phone verificatio
 3. List `GET /v1/connect/integrations`, select the `platform: instagram` integration, and save its `id` as `POSTPEER_ACCOUNT_ID` in ignored `.env`. This is a PostPeer integration ID, not the Meta numeric user ID.
 4. Keep the service connected and check its quota. Free credits are limited; do not assume unlimited publishing or purchase an upgrade automatically.
 
-Requests use `x-access-key` against `https://api.postpeer.dev`. The saved API key passed `GET /v1/health/auth` on November 24. At that check, no Instagram integration was connected; authentication success alone does not establish publication readiness. An Instagram authorization page was opened for the owner to complete.
+Requests use `x-access-key` against `https://api.postpeer.dev`. The saved API key passed `GET /v1/health/auth` on November 24. The owner then completed Instagram authorization. A later read-only check found one Creator integration, and its ID was saved locally. Authentication/connection success alone does not establish successful publication.
 
 Sources: [Instagram requirements and request](https://www.postpeer.dev/docs/platforms/instagram), [connection flow](https://www.postpeer.dev/docs/social-accounts/connect), [credit usage](https://www.postpeer.dev/docs/usage).
 
@@ -98,7 +98,7 @@ After account setup and wiring are ready:
 
 1. Implement/build firmware for the memory variant; validate PSRAM, OLED text and camera identification.
 2. Capture/inspect a 2592 x 1944 JPEG locally. Preserve it and create a separate supported posting copy (for example JPEG/sRGB 1080 x 1080). Implement the confirmed capture/review/confirm state machine and local filters on a posting copy; never overwrite the original.
-3. Implement an authenticated receiver that durably saves captures before acknowledging receipt. Distinguish queued, delivered, posted, failed and needs-login.
+3. Validate the implemented [USB receiver and PC queue](bench-software.md); add an authenticated receiver for the later wireless transport. The USB receiver durably saves captures before acknowledging receipt. Distinguish queued, delivered, posted, failed and needs-login.
 4. Verify the connected PostPeer account, upload the confirmed posting JPEG to Cloudinary, and submit `POST /v1/posts` with a stable `idempotencyKey`. Save `postId` and poll `GET /v1/posts/{postId}`. HTTP 202 can represent pending, publishing or failed; only a confirmed Instagram result means posted. Retry the same request/key after an uncertain timeout; do not create a new post ID locally.
 5. Flash after the owner's account-and-wiring prerequisite is met; test capture, Wi-Fi, the agreed test publication, recovery and sleep. Review existing firmware/backup needs before replacement; any flash dump may contain secrets and must stay ignored.
 
