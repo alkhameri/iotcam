@@ -85,7 +85,7 @@ The selected JPEG must be rendered before confirmation is accepted. Each filter 
 
 The November 25 [filter expansion](filters.md) strengthens Rio and adds five color looks plus medium-scale Edges. The menu above describes that update; see [installation/physical validation](portable-setup.md#expanded-filter-set-november-25) before assuming it is installed on another device.
 
-The OLED can show status/menu text and a monochrome composition thumbnail, **not accurate color-filter preview**. It has no microSD socket. The standalone firmware uses the existing storage partition as LittleFS for confirmed originals, posting copies and job records. It initializes only a wholly erased partition and refuses to reformat nonblank data on mount failure. Unconfirmed reviews in PSRAM remain volatile. No SD card was changed.
+The OLED can show status/menu text and a monochrome composition thumbnail, **not accurate color-filter preview**. It has no microSD socket. The standalone firmware uses the existing storage partition as LittleFS for confirmed originals, posting copies and job records. It initializes only a wholly erased partition and refuses to reformat nonblank data on mount failure. The [November 25 retention update](portable-setup.md#automatic-cleanup-after-publication-november-25) removes both local JPEGs after confirmed publication, including older posted captures; pending/failed jobs remain saved. Unconfirmed reviews and captures rejected by the storage space check remain only in volatile PSRAM. No SD card was changed.
 
 ## Account setup: official publishing to your Creator account
 
@@ -108,7 +108,7 @@ Sources: [Instagram requirements and request](https://www.postpeer.dev/docs/plat
 
 ### 3. Cloudinary image hosting
 
-Cloudinary credentials are kept in ignored `.env` and, for standalone use, provisioned into device NVS. Authentication, three selected-JPEG uploads through USB/PC, and the first standalone selected-JPEG upload/publication passed. Both uploaders make signed uploads and pass the public HTTPS URL to PostPeer; no unsigned preset is needed. Originals stay local.
+Cloudinary credentials are kept in ignored `.env` and, for standalone use, provisioned into device NVS. Authentication, three selected-JPEG uploads through USB/PC, and the first standalone selected-JPEG upload/publication passed. Both uploaders make signed uploads and pass the public HTTPS URL to PostPeer; no unsigned preset is needed. Originals are never uploaded by this path; the new retention policy removes camera-local copies after confirmed Instagram publication.
 
 The free Image and Video APIs plan has usage limits; see [pricing](https://cloudinary.com/pricing). Cloudinary hosts images, not the uploader. Keep posting copies available while publication is pending; deleting a URL early can break posting. Cleanup and quota monitoring need implementation.
 

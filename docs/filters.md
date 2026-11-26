@@ -4,6 +4,8 @@ November 25, 2026: five new color looks and an edge detector extend the existing
 
 Each selection starts from the unchanged 5 MP original. The camera applies the filter to a separate **1080 x 810** posting JPEG and derives its monochrome OLED thumbnail from that exact JPEG. Only a fresh **1.5-second hold** confirms publication. The OLED cannot show the color differences; use the full JPEG to judge them.
 
+Original preservation applies during review and queued publication. The owner's later November 25 [retention change](portable-setup.md#automatic-cleanup-after-publication-november-25) deletes both camera-local JPEGs after confirmed publication; it does not alter filter processing or the PC archive.
+
 ## Order and appearance
 
 Short presses cycle through all eleven options, then return to Original. The on-screen counter uses the actual filter count. The original five indices are retained, and existing saved jobs keep their selected JPEG and filter name.

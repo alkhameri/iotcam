@@ -14,6 +14,10 @@ try {
     if ($LASTEXITCODE) { throw 'Publication test build failed' }
     & ./build/test_publication.exe
     if ($LASTEXITCODE) { throw 'Publication checks failed' }
+    & g++ -std=c++17 -O2 -static -I build/arduino-user/libraries/ArduinoJson/src tests/test_retention.cpp -o build/test_retention.exe
+    if ($LASTEXITCODE) { throw 'Retention test build failed' }
+    & ./build/test_retention.exe
+    if ($LASTEXITCODE) { throw 'Retention checks failed' }
     # MinGW g++ and the pinned libraries installed by build-firmware.ps1 -Install.
     & g++ -std=c++17 -O2 -static -D__LINUX__ -I build/arduino-user/libraries/JPEGDEC/src -I build/arduino-user/libraries/JPEGENC/src tests/test_firmware.cpp build/arduino-user/libraries/JPEGDEC/src/JPEGDEC.cpp build/arduino-user/libraries/JPEGENC/src/JPEGENC.cpp -o build/test_firmware.exe
     if ($LASTEXITCODE) { throw 'Native test build failed' }

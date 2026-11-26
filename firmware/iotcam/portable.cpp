@@ -1,5 +1,6 @@
 #include "portable.h"
 #include "publication.h"
+#include "retention.h"
 #include <WiFi.h>
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
@@ -19,7 +20,8 @@ static Display display;
 static void(*onPosted)();
 static JsonDocument cfg,job;
 static bool configured=false,storage=false,checkRequested=true,webStarted=false;
-static uint32_t nextTry=0,nextReconnect=0;
+static uint32_t nextTry=0,nextReconnect=0,nextCleanup=0;
+static bool cleanupNeeded=false,notifyPosted=false;
 static String csrf;
 static WebServer web(80);
 
@@ -99,6 +101,77 @@ static bool saveImage(const String& name,const uint8_t* bytes,size_t size,const 
   f.flush(); f.close();
   return fileHash(temp,size)==hash && LittleFS.rename(temp,name);
 }
+struct RetentionFiles {
+  bool readRecord(const char* name,JsonDocument& record) {
+    File f=LittleFS.open(name,"r");
+    bool ok=f && !deserializeJson(record,f); f.close(); return ok;
+  }
+  bool exists(const char* name) { return LittleFS.exists(name); }
+  bool remove(const char* name) { bool ok=LittleFS.remove(name); feed(); return ok; }
+};
+static String rootedName(const File& file) {
+  String name=file.name(); return name.startsWith("/") ? name : "/"+name;
+}
+static void cleanupPostedArchives() {
+  if(!storage) return;
+  RetentionFiles files; unsigned removed=0;
+  size_t before=LittleFS.usedBytes();
+  cleanupNeeded=false;
+  for(;;) {
+    String candidate,id;
+    // Close the directory before mutation, then restart iteration. Never erase
+    // unrecorded JPEGs, mismatched receipts, or the current pending capture.
+    {
+      File dir=LittleFS.open("/");
+      if(!dir) { cleanupNeeded=true; break; }
+      File f=dir.openNextFile();
+      while(f) {
+        String name=rootedName(f);
+        if(name.length()==38 && name.endsWith(".json")) {
+          String possibleId=name.substring(1,33);
+          JsonDocument record;
+          if((!pending() || possibleId!=job["id"].as<String>()) &&
+             !deserializeJson(record,f) && retention::posted(record.as<JsonVariantConst>(),possibleId.c_str())) {
+            candidate=name; id=possibleId;
+          }
+        }
+        f.close();
+        if(!candidate.isEmpty()) break;
+        f=dir.openNextFile(); feed();
+      }
+      dir.close();
+    }
+    if(candidate.isEmpty()) break;
+    if(!retention::erasePosted(files,id.c_str(),candidate.c_str())) { cleanupNeeded=true; break; }
+    ++removed;
+  }
+  size_t after=LittleFS.usedBytes();
+  if(removed || cleanupNeeded)
+    Serial.printf("NET posted cleanup removed=%u freed=%u free=%u retry=%d\n",removed,
+                  unsigned(before>after ? before-after : 0),unsigned(LittleFS.totalBytes()-after),cleanupNeeded);
+  nextCleanup=millis()+30000;
+}
+static bool finishPosted() {
+  RetentionFiles files; JsonDocument durable;
+  String id=job["id"] | "";
+  if(!retention::posted(job.as<JsonVariantConst>(),id.c_str())) {
+    job["paused"]=true; nextTry=millis()+30000; message("Cleanup record invalid","Photo kept"); return false;
+  }
+  // A save failure can leave state=posted in RAM only. Retry that durable write
+  // before deleting anything; on reboot a valid posted receipt needs no rewrite.
+  if(!files.readRecord("/pending.json",durable) || !retention::posted(durable.as<JsonVariantConst>(),id.c_str())) {
+    if(!saveJob()) { nextTry=millis()+30000; return false; }
+  }
+  if(!retention::erasePosted(files,id.c_str(),"/pending.json")) {
+    message("Posted to Instagram","Cleanup retrying"); nextTry=millis()+30000; return false;
+  }
+  job.clear(); message("Posted to Instagram");
+  Serial.printf("NET posted photo removed; free=%u bytes\n",unsigned(LittleFS.totalBytes()-LittleFS.usedBytes()));
+  if(notifyPosted) vibrate();
+  notifyPosted=false;
+  if(onPosted) onPosted();
+  return true;
+}
 static bool authorize() {
   if(web.authenticate("camera",value("localpass").c_str())) return true;
   web.requestAuthentication(); return false;
@@ -113,10 +186,10 @@ static void startWeb() {
   csrf=String(esp_random(),HEX)+String(esp_random(),HEX);
   web.on("/",HTTP_GET,[] {
     if(!authorize()) return;
-    String html="<!doctype html><meta name='viewport' content='width=device-width'><title>Camera photos</title><h1>Camera photos</h1><p>Download originals before removing a posted capture.</p><ul>";
+    String html="<!doctype html><meta name='viewport' content='width=device-width'><title>Camera photos</title><h1>Camera photos</h1><p>Photos awaiting publication stay saved here. After Instagram confirms publication, the camera automatically deletes its original and posting copy.</p><ul>";
     File dir=LittleFS.open("/"); File f=dir.openNextFile();
     while(f) {
-      String name=String("/")+f.name();
+      String name=rootedName(f);
       if(safeFile(name) && name.endsWith(".jpg")) html+="<li><a href='/download?file="+name+"'>"+name.substring(1)+"</a></li>";
       if(safeFile(name) && name.endsWith(".json")) {
         String id=name.substring(1,33);
@@ -141,10 +214,14 @@ static void startWeb() {
     String id=web.arg("id");
     if(web.arg("csrf")!=csrf || !publication::id(id.c_str()) || (pending() && id==job["id"].as<String>())) { web.send(403); return; }
     String prefix="/"+id;
-    File f=LittleFS.open(prefix+".json","r"); JsonDocument record;
-    bool posted=f && !deserializeJson(record,f) && record["state"]=="posted"; f.close();
-    if(!posted) { web.send(409,"text/plain","Only confirmed posted captures can be removed."); return; }
-    LittleFS.remove(prefix+".original.jpg"); LittleFS.remove(prefix+".posting.jpg"); LittleFS.remove(prefix+".json");
+    RetentionFiles files; JsonDocument record;
+    if(!files.readRecord((prefix+".json").c_str(),record) || !retention::posted(record.as<JsonVariantConst>(),id.c_str())) {
+      web.send(409,"text/plain","Only confirmed posted captures can be removed."); return;
+    }
+    if(!retention::erasePosted(files,id.c_str(),(prefix+".json").c_str())) {
+      cleanupNeeded=true; nextCleanup=millis()+30000;
+      web.send(500,"text/plain","Cleanup incomplete; it will be retried."); return;
+    }
     web.sendHeader("Location","/"); web.send(303);
   });
   web.begin(); webStarted=true;
@@ -163,7 +240,10 @@ void begin(Display screen,void(*posted)()) {
     f.close();
   }
   if(!storage) message("Storage unavailable","No automatic erase");
-  else Serial.printf("NET flash storage ready; free=%u bytes\n",unsigned(LittleFS.totalBytes()-LittleFS.usedBytes()));
+  else {
+    cleanupPostedArchives();
+    Serial.printf("NET flash storage ready; free=%u bytes\n",unsigned(LittleFS.totalBytes()-LittleFS.usedBytes()));
+  }
   WiFi.onEvent([](WiFiEvent_t event,WiFiEventInfo_t info) {
     if(event==ARDUINO_EVENT_WIFI_STA_DISCONNECTED)
       Serial.printf("NET WiFi disconnected; reason=%u\n",unsigned(info.wifi_sta_disconnected.reason));
@@ -178,6 +258,8 @@ bool command(const String& line,bool mayProvision) {
   if(line=="NETSTATUS") {
     Serial.printf("NET status configured=%d wifi=%d storage=%d pending=%d clock=%d heap=%u\n",configured,int(WiFi.status()),storage,pending(),time(nullptr)>=1700000000,unsigned(ESP.getFreeHeap()));
     if(WiFi.status()==WL_CONNECTED) Serial.printf("NET address=%s RSSI=%d\n",WiFi.localIP().toString().c_str(),WiFi.RSSI());
+    if(storage) Serial.printf("NET storage used=%u total=%u free=%u cleanup=%d\n",unsigned(LittleFS.usedBytes()),
+                              unsigned(LittleFS.totalBytes()),unsigned(LittleFS.totalBytes()-LittleFS.usedBytes()),cleanupNeeded);
     return true;
   }
   if(line=="NETCHECK") { checkRequested=true; nextTry=0; return true; }
@@ -204,12 +286,13 @@ bool confirm(const char* id,const char* filter,const uint8_t* original,size_t or
     job["paused"]=false; if(!saveJob()) return false; nextTry=0; return true;
   }
   if(!storage || !publication::id(id) || !originalSize || !postingSize) { message("Cannot queue photo","Storage unavailable"); return false; }
+  cleanupPostedArchives();
   String prefix=String("/")+id;
   size_t needed=65536;
   if(!LittleFS.exists(prefix+".original.jpg")) needed+=originalSize;
   if(!LittleFS.exists(prefix+".posting.jpg")) needed+=postingSize;
   if(LittleFS.totalBytes()-LittleFS.usedBytes()<needed) {
-    message("Storage full","Download on phone"); return false;
+    message("Storage full","Unposted photos kept"); return false;
   }
   if(LittleFS.exists(prefix+".json")) { message("Capture ID exists"); return false; }
   message("Saving confirmed photo");
@@ -327,8 +410,7 @@ static void processJob() {
     job["paused"]=true; saveJob(); message("Queue account mismatch"); return;
   }
   if(job["state"]=="posted") {
-    // Complete local bookkeeping after a reset without creating another post.
-    if(LittleFS.rename("/pending.json",path(".json"))) { job.clear(); if(onPosted) onPosted(); }
+    finishPosted();
     return;
   }
   if(!job["url"].is<const char*>()) { if(!upload()) { nextTry=millis()+30000; return; } nextTry=millis()+1000; return; }
@@ -349,19 +431,26 @@ static void processJob() {
   if(!returnedId.isEmpty()) job["post_id"]=returnedId;
   if(!job["post_id"].is<const char*>()) { serviceFailure("PostPeer",-2); return; }
   auto result=publication::result(response.as<JsonVariantConst>());
-  if(result==publication::Result::Posted) job["state"]="posted";
+  if(result==publication::Result::Posted) { job["state"]="posted"; notifyPosted=true; }
   else if(result==publication::Result::Failed) { job["state"]="failed"; job["paused"]=true; }
   else job["state"]="pending";
   if(!saveJob()) { message("Queue save failed"); return; }
   if(result==publication::Result::Posted) {
-    if(!LittleFS.rename("/pending.json",path(".json"))) { message("Archive save failed"); return; }
-    job.clear(); message("Posted to Instagram"); vibrate(); if(onPosted) onPosted();
+    finishPosted(); return;
   } else if(result==publication::Result::Failed) message("Instagram post failed","Details in PostPeer");
   else message("Instagram processing","Photo saved safely");
   nextTry=millis()+10000;
 }
 bool tick(bool canCheck) {
   if(!configured) return false;
+  // Posted receipts need only local cleanup, even offline, without a valid
+  // network clock, or after a previous disk failure set the paused flag.
+  if(storage && pending() && job["state"]=="posted" && int32_t(millis()-nextTry)>=0) {
+    finishPosted(); return true;
+  }
+  if(storage && cleanupNeeded && int32_t(millis()-nextCleanup)>=0) {
+    cleanupPostedArchives(); return true;
+  }
   if(WiFi.status()!=WL_CONNECTED) {
     if(int32_t(millis()-nextReconnect)>=0) {
       nextReconnect=millis()+30000; WiFi.reconnect();

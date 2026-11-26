@@ -10,6 +10,8 @@ For the November 25 MacBook continuation, use the [Mac setup/build/test commands
 
 ## What exists
 
+**November 25 storage update:** the owner wants camera-local photos deleted after confirmed Instagram publication. The new firmware removes both the original and posting JPEG, including older completed captures, while retaining pending/failed jobs. Offline checks and the build pass; installation is pending to protect the current unsaved review. See [cleanup behavior and validation](docs/portable-setup.md#automatic-cleanup-after-publication-november-25). Cloud-hosted images and the PC archive are unchanged.
+
 This repository contains design records, BOMs, ESP32 capture/filter firmware, and a PC uploader. **The first standalone publication passed on November 25, following three earlier USB/PC publications.** The [standalone version](docs/portable-setup.md) uses Wi-Fi to upload directly to Cloudinary/PostPeer and saves confirmed originals and posting copies in flash. Phone downloads, restart recovery and GPIO5 V919 feedback are implemented but still need physical tests; the motor remains disconnected. The successful capture/upload used the owner's working ESP32 3V3 camera supply, with STM32 removed and the Mac providing only USB power and diagnostics. The board's 5VIN is an input, not the USB-fed output assumed in earlier advice; see the [power correction](docs/portable-setup.md#current-camera-power-november-25). Electrical load margin, battery protection, charging, conversion and low-power behavior remain unverified.
 
 The display family uses four-pin SSD1306 I2C. It can show menus, upload status and a monochrome thumbnail, but cannot satisfy accurate color-filter preview. It has no SD socket; larger offline storage needs a separate SD interface. The exact carrier's regulator capacity needs checking. Confirmed captures now have an internal flash queue; SD capacity remains a future addition.
@@ -20,11 +22,12 @@ The display family uses four-pin SSD1306 I2C. It can show menus, upload status a
 flowchart LR
     CAM[Arducam Mega 5 MP] -->|SPI, 3.3 V signals| ESP[ESP32-S3 N16R8]
     ESP -->|I2C| OLED[SSD1306 status and monochrome thumbnail]
-    ESP -->|Confirmation: save original and selected JPEG| FLASH[Internal flash queue]
+    ESP -->|Confirmation: save original and selected JPEG| FLASH[Internal flash queue until publication]
     FLASH -->|ESP32 Wi-Fi through phone hotspot| HOST[Cloudinary: posting JPEG URL]
     ESP -->|HTTPS: publish and poll| PP[PostPeer]
     HOST -->|Fetch posting JPEG| PP
     PP --> IG[Instagram Creator account]
+    PP -->|Confirmed publication: delete local copies| FLASH
 ~~~
 
 The standalone path requires an internet-connected Wi-Fi network, not a running PC. The iPhone hotspot supplies mobile-data internet. The USB uploader remains available when the device is unprovisioned; it needs an awake PC. Cloudinary hosts the selected JPEG and PostPeer publishes to the connected Creator account. See [portable provisioning](docs/portable-setup.md#provision-and-operate) and the [account setup guide](docs/esp32-bringup.md#account-setup-official-publishing-to-your-creator-account).
@@ -33,7 +36,7 @@ The supplied credentials are saved in ignored .env; [.env.example](.env.example)
 
 ## Feature status and remaining validation
 
-- A 2592 x 1944 original and separate 1080 x 810 Pixel posting copy passed capture, flash save and standalone publication. Originals stay local; only the posting copy uploads.
+- A 2592 x 1944 original and separate 1080 x 810 Pixel posting copy passed capture, flash save and standalone publication. Only the posting copy uploads. The storage update retains both local files until confirmed publication, then deletes them.
 - The [installed filter update](docs/filters.md) adds Golden, Coast, Rose, Film, Dusk and Edges, and strengthens Rio. Offline image tests, firmware build, flash verification and startup pass; the owner confirms all eleven menu options/previews appear, including Edges. Full-color review and measured device render timings remain separate checks. See [validation status](docs/portable-setup.md#expanded-filter-set-november-25). Independently adjustable saturation/contrast/hue and full-resolution filtered masters remain unfinished; proprietary filter matching is not claimed.
 - Show capture/upload status on the OLED; accurate color review needs a suitable screen or host view.
 - One button connects GPIO4 to GND: press to capture, then short-press to cycle the [eleven filters](docs/filters.md#order-and-appearance) with a monochrome preview; hold for 1.5 seconds to confirm upload. GPIO5 drives the V919 module's IN pin. GPIO6 may serve as the button's ground junction when jumpered to real GND; firmware reserves it as an input. Release the capture press before reviewing.

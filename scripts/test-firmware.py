@@ -33,6 +33,10 @@ def main():
     run(*compiler, "-std=c++17", "-O2", "-I", str(LIBS / "ArduinoJson/src"),
         "tests/test_publication.cpp", "-o", str(publication))
     run(str(publication))
+    retention = BUILD / "test_retention"
+    run(*compiler, "-std=c++17", "-O2", "-I", str(LIBS / "ArduinoJson/src"),
+        "tests/test_retention.cpp", "-o", str(retention))
+    run(str(retention))
     # The codecs use __LINUX__ for their desktop (non-Arduino) implementation.
     # macOS uses its system runtime; MinGW's -static does not apply here.
     run(*compiler, "-std=c++17", "-O2", "-D__LINUX__",
